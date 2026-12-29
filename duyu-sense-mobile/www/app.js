@@ -27,11 +27,12 @@
   };
 
   var TAB_TITLES = {
-    studio: "GÖRSEL → MÜZİK",
-    explore: "3B IZGARA & FFT",
-    lab: "TÜRKİYE & İSTATİSTİK",
-    share: "BULUT HAFIZAM",
-    feed: "KEŞFET AKIŞI"
+    studio: "STÜDYO",
+    explore: "IZGARA & FFT",
+    lab: "İSTATİSTİK",
+    share: "HAFIZAM",
+    feed: "GALERİ",
+    glove: "ELDİVEN"
   };
 
   var ART_PRESETS = {
@@ -78,11 +79,15 @@
     googleSignInBtn: byId("googleSignInBtn"),
     googleSignOutBtn: byId("googleSignOutBtn"),
     userCitySelect: byId("userCitySelect"),
+    speechToggleBtn: byId("speechToggleBtn"),
+    gridSpeechToggleBtn: byId("gridSpeechToggleBtn"),
+    topGloveBtn: byId("topGloveBtn"),
     themeSheetBtn: byId("themeSheetBtn"),
     quickSheet: byId("quickSheet"),
     sheetGuideBtn: byId("sheetGuideBtn"),
     sheetGuideState: byId("sheetGuideState"),
     sheetTextState: byId("sheetTextState"),
+    sheetContrastState: byId("sheetContrastState"),
     textToggle: byId("textToggle"),
     contrastToggle: byId("contrastToggle"),
     voiceButton: byId("voiceButton"),
@@ -99,6 +104,9 @@
     canvasStage: byId("canvasStage"),
     sourceCanvas: byId("sourceCanvas"),
     processedCanvas: byId("processedCanvas"),
+    scanOverlayCanvas: byId("scanOverlayCanvas"),
+    scanCoordsText: byId("scanCoordsText"),
+    scanNoteText: byId("scanNoteText"),
     sourcePlaceholder: byId("sourcePlaceholder"),
     processedPlaceholder: byId("processedPlaceholder"),
     sourceDimensions: byId("sourceDimensions"),
@@ -157,7 +165,21 @@
     shareStatus: byId("shareStatus"),
     archiveAccountBadge: byId("archiveAccountBadge"),
     archiveList: byId("archiveList"),
+    galleryLiveCount: byId("galleryLiveCount"),
+    galleryAddCurrentBtn: byId("galleryAddCurrentBtn"),
     cloudPublicFeed: byId("cloudPublicFeed"),
+    gloveConnBadge: byId("gloveConnBadge"),
+    gloveHeroStage: byId("gloveHeroStage"),
+    gloveOrb: byId("gloveOrb"),
+    gloveColorName: byId("gloveColorName"),
+    gloveNoteName: byId("gloveNoteName"),
+    gloveStatusText: byId("gloveStatusText"),
+    gloveConnectBtn: byId("gloveConnectBtn"),
+    gloveReplayBtn: byId("gloveReplayBtn"),
+    gloveManualForm: byId("gloveManualForm"),
+    gloveManualInput: byId("gloveManualInput"),
+    gloveHistoryList: byId("gloveHistoryList"),
+    gloveClearHistoryBtn: byId("gloveClearHistoryBtn"),
     previewDialog: byId("previewDialog"),
     closeDialog: byId("closeDialog"),
     cancelShare: byId("cancelShare"),
@@ -197,6 +219,7 @@
     recognition: null,
     listening: false,
     guideOn: true,
+    speechOn: false,
     lastAutoAlt: "",
     lastImageBlob: null,
     lastWavBlob: null,
@@ -231,6 +254,45 @@
   // =========================================================================
   // ACCESSIBILITY ANNOUNCEMENTS, SPEECH & HAPTICS
   // =========================================================================
+  function setSpeechEnabled(enabled, showToast) {
+    state.speechOn = Boolean(enabled);
+    safeStorageSet("duyu-speech-guide", state.speechOn ? "on" : "off");
+    if (!state.speechOn) {
+      Bridge.stopSpeech();
+    }
+    if (ui.speechToggleBtn) {
+      ui.speechToggleBtn.textContent = state.speechOn ? "🔊" : "🔇";
+      ui.speechToggleBtn.classList.toggle("speech-pill-muted", !state.speechOn);
+      ui.speechToggleBtn.setAttribute("aria-pressed", String(state.speechOn));
+      ui.speechToggleBtn.title = state.speechOn
+        ? "Arka Plan Sesli Okuma: Açık (Kapatmak için dokunun)"
+        : "Arka Plan Sesli Okuma: Kapalı (Açmak için dokunun)";
+    }
+    if (ui.gridSpeechToggleBtn) {
+      ui.gridSpeechToggleBtn.textContent = state.speechOn ? "🔊 Arka Plan Ses: Açık" : "🔇 Arka Plan Ses: Kapalı";
+      ui.gridSpeechToggleBtn.setAttribute("aria-pressed", String(state.speechOn));
+    }
+    if (ui.sheetGuideBtn) {
+      ui.sheetGuideBtn.setAttribute("aria-pressed", String(state.speechOn));
+      var span = ui.sheetGuideBtn.querySelector("span");
+      if (span) span.textContent = state.speechOn ? "🔊 Arka Plan Sesli Okuma" : "🔇 Arka Plan Sesli Okuma";
+    }
+    if (ui.sheetGuideState) {
+      ui.sheetGuideState.textContent = state.speechOn ? "Açık" : "Kapalı";
+    }
+    if (ui.guideToggle) {
+      ui.guideToggle.value = state.speechOn ? "on" : "off";
+    }
+    if (showToast) {
+      announce(
+        state.speechOn
+          ? "Arka plan sesli okuma açıldı."
+          : "Arka plan sesli okuma kapatıldı (yalnızca müzik ve notalar duyulur).",
+        false
+      );
+    }
+  }
+
   function announce(message, spoken) {
     window.clearTimeout(state.toastTimer);
     ui.toast.textContent = message;
@@ -238,7 +300,7 @@
     ui.toast.hidden = false;
     window.setTimeout(function () { ui.liveRegion.textContent = message; }, 25);
     state.toastTimer = window.setTimeout(function () { ui.toast.hidden = true; }, 3400);
-    if (spoken && state.guideOn) speak(message, true);
+    if (spoken && state.speechOn) speak(message, true);
   }
 
   function speak(text, quiet) {
@@ -268,6 +330,10 @@
       btn.setAttribute("aria-selected", String(active));
     });
 
+    if (ui.topGloveBtn) {
+      ui.topGloveBtn.classList.toggle("is-active", tabName === "glove");
+    }
+
     document.querySelectorAll(".app-view").forEach(function (panel) {
       var active = panel.id === "view-" + tabName;
       panel.classList.toggle("is-active", active);
@@ -284,6 +350,10 @@
       window.setTimeout(function () {
         if (v4State.stats) rebuildV4GridAndStats();
       }, 30);
+    } else if (tabName === "glove") {
+      if (window.DuyuGlove && !window.DuyuGlove.getSnapshot().listening) {
+        window.DuyuGlove.startLiveListener();
+      }
     }
 
     if (shouldAnnounce) {
@@ -552,6 +622,10 @@
     ui.sourceCanvas.height = height;
     ui.processedCanvas.width = width;
     ui.processedCanvas.height = height;
+    if (ui.scanOverlayCanvas) {
+      ui.scanOverlayCanvas.width = width;
+      ui.scanOverlayCanvas.height = height;
+    }
 
     var srcCtx = ui.sourceCanvas.getContext("2d", { willReadFrequently: true });
     srcCtx.clearRect(0, 0, width, height);
@@ -904,6 +978,8 @@
           pan: pan,
           row: row,
           col: column,
+          rows: rows,
+          cols: columns,
           velocity: clamp(0.20 + hsl[1] * 0.34, 0.18, 0.54),
           color: rgbHex(color[0], color[1], color[2]),
           light: light
@@ -1398,6 +1474,123 @@
     return new Blob([view], { type: "audio/wav" });
   }
 
+  function clearScanOverlay() {
+    if (ui.scanOverlayCanvas && ui.scanOverlayCanvas.getContext) {
+      var octx = ui.scanOverlayCanvas.getContext("2d");
+      octx.clearRect(0, 0, ui.scanOverlayCanvas.width, ui.scanOverlayCanvas.height);
+    }
+    if (ui.scanCoordsText) {
+      ui.scanCoordsText.textContent = state.analysisDone
+        ? "📍 Tarama işaretleyicisi hazır (Besteyi Çal'a dokunun)"
+        : "📍 Görsel bekleniyor…";
+    }
+    if (ui.scanNoteText) {
+      ui.scanNoteText.textContent = "Ses & Yön: —";
+    }
+  }
+
+  function drawScanOverlay(item, index, totalSteps, instName) {
+    if (!item || !ui.scanOverlayCanvas || !ui.scanOverlayCanvas.getContext) return;
+    var canvas = ui.scanOverlayCanvas;
+    var ctx = canvas.getContext("2d");
+    var W = canvas.width;
+    var H = canvas.height;
+    if (!W || !H) return;
+
+    var cols = item.cols || 12;
+    var rows = item.rows || 6;
+    var col = clamp(item.col || 0, 0, cols - 1);
+    var row = clamp(item.row || 0, 0, rows - 1);
+    var cw = W / cols;
+    var ch = H / rows;
+    var x = col * cw;
+    var y = row * ch;
+    var pan = typeof item.pan === "number" ? item.pan : (cols > 1 ? ((2 * col) / (cols - 1) - 1) : 0);
+    var dirArrow = pan < -0.18 ? "◄ Sol" : (pan > 0.18 ? "Sağ ►" : "● Orta");
+    var labelMain = item.kind === "rest"
+      ? "Es"
+      : (item.kind === "beat" ? (item.beatType || "Beat").toUpperCase() : (item.noteName + " · " + instrumentLabelTr(instName)));
+
+    ctx.clearRect(0, 0, W, H);
+
+    // Subtle dark vignette outside active row & column crosshair
+    ctx.save();
+    ctx.fillStyle = "rgba(8, 12, 20, 0.22)";
+    ctx.fillRect(0, 0, W, H);
+    ctx.clearRect(x, y, cw, ch);
+
+    // Translucent crosshair scan beams
+    ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+    ctx.fillRect(0, y, W, ch);
+    ctx.fillRect(x, 0, cw, H);
+
+    // Glowing active cell target box
+    var accent = item.kind === "rest" ? "#94a3b8" : (item.color || "#ef4444");
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = 16;
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = Math.max(2.5, Math.min(W, H) * 0.008);
+    ctx.strokeRect(x + 1.5, y + 1.5, Math.max(2, cw - 3), Math.max(2, ch - 3));
+
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = Math.max(1.5, Math.min(W, H) * 0.004);
+    ctx.strokeRect(x + 4, y + 4, Math.max(2, cw - 8), Math.max(2, ch - 8));
+
+    // Center pulsing dot
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(x + cw / 2, y + ch / 2, Math.max(3, Math.min(cw, ch) * 0.14), 0, Math.PI * 2);
+    ctx.fill();
+
+    // Floating note/direction callout pill clamped inside canvas
+    var fontSize = clamp(Math.round(W * 0.028), 11, 16);
+    ctx.font = "800 " + fontSize + "px Inter, system-ui, sans-serif";
+    var badgeText = labelMain + " · " + dirArrow;
+    var tw = ctx.measureText(badgeText).width;
+    var padX = 10;
+    var bw = tw + padX * 2;
+    var bh = fontSize + 12;
+    var bx = clamp(x + cw / 2 - bw / 2, 6, Math.max(6, W - bw - 6));
+    var by = y - bh - 6 >= 4 ? (y - bh - 6) : Math.min(H - bh - 4, y + ch + 6);
+
+    ctx.fillStyle = "rgba(8, 12, 22, 0.88)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 999);
+    else ctx.rect(bx, by, bw, bh);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(badgeText, bx + bw / 2, by + bh / 2 + 0.5);
+    ctx.restore();
+
+    if (ui.scanCoordsText) {
+      ui.scanCoordsText.textContent =
+        "📍 Satır " + (row + 1) + "/" + rows + " · Sütun " + (col + 1) + "/" + cols +
+        (totalSteps ? (" (" + (index + 1) + "/" + totalSteps + ")") : "") + " · " + dirArrow;
+    }
+    if (ui.scanNoteText) {
+      ui.scanNoteText.textContent = labelMain + (item.colorName ? (" (" + item.colorName + ")") : "");
+    }
+
+    // Also sync stereo radar & acoustic grid cursor highlight silently
+    var panText = (pan < -0.15 ? "Sol " : (pan > 0.15 ? "Sağ " : "Merkez ")) + (pan >= 0 ? "+" : "") + pan.toFixed(2);
+    syncStereoRadar(pan, panText);
+    if (v4State.gridRows === rows && v4State.gridCols === cols) {
+      v4State.cursorRow = row;
+      v4State.cursorCol = col;
+      document.querySelectorAll("#acousticGrid .acoustic-cell").forEach(function (node) {
+        var isCur = Number(node.dataset.r) === row && Number(node.dataset.c) === col;
+        node.classList.toggle("is-cursor", isCur);
+      });
+    }
+  }
+
   function scheduleComposition(context, target, steps, bpm, startTime, trackLiveUI) {
     var secondsPerStep = 60 / bpm / 2;
     var subMaster = context.createGain();
@@ -1423,6 +1616,7 @@
             var beatSuffix = (colorBeatSync && item.beatType !== "rest") ? (" + " + item.beatType.toUpperCase()) : "";
             ui.liveNoteReadout.textContent = instrumentLabelTr(stepInst) + " · " + item.noteName + " · " + item.colorName + beatSuffix;
           }
+          drawScanOverlay(item, index, steps.length, stepInst);
           ui.miniPlayerTitle.textContent = (ui.workTitle.value.trim() || "DUYU SENSE") + " — " + ui.liveNoteReadout.textContent;
         }, delayMs);
         state.scheduledNoteTimers.push(tid);
@@ -1482,6 +1676,25 @@
     announce(beatLabelTr(beatType) + " vuruşu çalındı.", false);
   }
 
+  window.DuyuPlayGloveNote = function (info) {
+    if (!info) return;
+    var ctx = ensureAudioGraph();
+    if (!ctx) return;
+    var now = ctx.currentTime + 0.01;
+    if (info.kind === "rest") {
+      tapHaptic("light");
+      return;
+    }
+    if (info.kind === "beat") {
+      scheduleLuminanceBeat(ctx, state.masterBus, info.beatType || "kick", now, 0.95);
+      tapHaptic(info.beatType === "kick" ? "heavy" : "medium");
+      return;
+    }
+    var inst = resolveInstrumentForHue(ui.instrumentSelect ? ui.instrumentSelect.value : "piano", info.hue || 0);
+    scheduleAcousticNote(ctx, state.masterBus, inst, info.freq || 261.63, now, 0.44, 0.44);
+    tapHaptic("medium");
+  };
+
   function stopComposition(announceStop) {
     window.clearTimeout(state.audioFinishTimer);
     state.scheduledNoteTimers.forEach(function (t) { window.clearTimeout(t); });
@@ -1495,6 +1708,7 @@
       state.masterBus = null;
     }
 
+    clearScanOverlay();
     ui.miniPlayer.hidden = true;
     ui.body.classList.remove("has-mini-player");
     ui.miniProgressFill.style.width = "0%";
@@ -1773,6 +1987,7 @@
 
     try {
       var dataUrl = buildCompactCloudImageDataUrl();
+      var willPublish = Boolean(ui.publicShareCheck && ui.publicShareCheck.checked);
       await window.DuyuCloud.saveWorkToCloud({
         category: state.photoCategory,
         title: ui.workTitle.value.trim() || (state.photoCategory + " Anısı"),
@@ -1787,10 +2002,15 @@
         enhancedPhoto: Boolean(ui.enhancePhotoToggle && ui.enhancePhotoToggle.checked),
         dominantColorsSummary: state.analysis ? state.analysis.colorsSummary : "",
         entropyBits: v4State.stats ? Number(v4State.stats.entropy.toFixed(2)) : 0,
-        isPublic: Boolean(ui.publicShareCheck && ui.publicShareCheck.checked)
+        isPublic: willPublish
       });
       tapHaptic("success");
-      announce("Resim ve beste Google hesabınızdaki kişisel bulut hafızanıza kaydedildi!", true);
+      announce(
+        willPublish
+          ? "Çalışmanız kişisel bulut hafızanıza kaydedildi ve Galeriye eklendi!"
+          : "Resim ve beste yalnızca kişisel bulut hafızanıza kaydedildi!",
+        true
+      );
     } catch (err) {
       var msg = (err && err.message) ? err.message : "Kayıt tamamlanamadı.";
       if (msg.indexOf("popup-closed") >= 0 || msg.indexOf("cancelled") >= 0) {
@@ -1801,7 +2021,7 @@
       tapHaptic("warning");
     } finally {
       state.savingCloud = false;
-      ui.saveArchive.textContent = "☁️ Bulut Hafızama Kaydet";
+      ui.saveArchive.textContent = "☁️ Bulut Hafızama & Galeriye Kaydet";
       ui.quickCloudSaveBtn.textContent = "☁️ Hafızama Kaydet";
       updateControls();
     }
@@ -1972,6 +2192,11 @@
     }
 
     // 4. Community Public Cloud Feed (#cloudPublicFeed)
+    if (ui.galleryLiveCount) {
+      ui.galleryLiveCount.textContent = snap.publicWorks.length > 0
+        ? (snap.publicWorks.length + " Canlı Kayıt")
+        : (snap.user ? "Canlı · Hazır" : "Giriş ile Canlı");
+    }
     if (ui.cloudPublicFeed) {
       ui.cloudPublicFeed.innerHTML = "";
       snap.publicWorks.forEach(function (work) {
@@ -2304,6 +2529,20 @@
 
     if (!isBoundary) tapHaptic("scrub");
     playStereoCellTone(cell, pan, Boolean(isBoundary));
+    var cellKind = cell.freq <= 0 ? "rest" : (cell.cls && cell.cls.indexOf("Vuruş") >= 0 ? "beat" : "note");
+    var cellBeat = cell.cls && cell.cls.indexOf("Kick") >= 0 ? "kick" : (cell.cls && cell.cls.indexOf("Snare") >= 0 ? "snare" : "hihat");
+    drawScanOverlay({
+      row: r,
+      col: c,
+      rows: v4State.gridRows,
+      cols: v4State.gridCols,
+      pan: pan,
+      kind: cellKind,
+      beatType: cellBeat,
+      noteName: cell.noteLabel.split(" ")[0],
+      colorName: cell.colorTr,
+      color: rgbHex(cell.r, cell.g, cell.b)
+    }, r * v4State.gridCols + c, v4State.cells.length, resolveInstrumentForHue(ui.instrumentSelect.value || "piano", cell.hueDeg || 0));
     if (speakOut) {
       speak((isBoundary ? "Izgara sınırı. " : "") + summarySentence, true);
     }
@@ -2959,12 +3198,92 @@
   function toggleContrast() {
     var enabled = ui.body.classList.toggle("high-contrast");
     ui.contrastToggle.setAttribute("aria-pressed", String(enabled));
+    if (ui.sheetContrastState) ui.sheetContrastState.textContent = enabled ? "Açık" : "Kapalı";
     safeStorageSet("duyu-high-contrast", enabled ? "1" : "0");
     syncBarColors();
     if (v4State.stats) rebuildV4GridAndStats();
     renderSvCanvas();
     tapHaptic("medium");
     announce(enabled ? "Yüksek kontrast açıldı." : "Yüksek kontrast kapatıldı.", true);
+  }
+
+  function hexToRgbTuple(hex) {
+    var clean = String(hex || "#ef4444").replace("#", "");
+    if (clean.length === 3) clean = clean[0] + clean[0] + clean[1] + clean[1] + clean[2] + clean[2];
+    var num = parseInt(clean, 16);
+    if (isNaN(num)) return "239, 68, 68";
+    return ((num >> 16) & 255) + ", " + ((num >> 8) & 255) + ", " + (num & 255);
+  }
+
+  var gloveReplayTimers = [];
+
+  function renderGloveUI(snap) {
+    if (!snap) return;
+    if (ui.gloveConnBadge) {
+      ui.gloveConnBadge.textContent = snap.connected
+        ? "● Canlı Bağlı"
+        : (snap.manualMode ? "Simülatör Aktif" : (snap.listening ? "Bağlanıyor…" : "Hazır"));
+    }
+    if (ui.gloveStatusText) {
+      ui.gloveStatusText.textContent = snap.statusText || "";
+    }
+    if (ui.gloveConnectBtn) {
+      ui.gloveConnectBtn.textContent = snap.listening ? "↻ Bağlantıyı Yenile" : "⚡ Canlı Eldiveni Bağla";
+    }
+    document.querySelectorAll("[data-glove-audio]").forEach(function (btn) {
+      btn.classList.toggle("active", btn.getAttribute("data-glove-audio") === snap.audioMode);
+    });
+
+    if (snap.lastColor) {
+      var lc = snap.lastColor;
+      if (ui.gloveHeroStage) {
+        ui.gloveHeroStage.style.setProperty("--glove-hex", lc.hex || "#ef4444");
+        ui.gloveHeroStage.style.setProperty("--glove-rgb", hexToRgbTuple(lc.hex));
+      }
+      if (ui.gloveOrb) {
+        ui.gloveOrb.textContent = lc.note || "♪";
+        ui.gloveOrb.classList.remove("pulse-hit");
+        void ui.gloveOrb.offsetWidth;
+        ui.gloveOrb.classList.add("pulse-hit");
+        window.setTimeout(function () {
+          if (ui.gloveOrb) ui.gloveOrb.classList.remove("pulse-hit");
+        }, 220);
+      }
+      if (ui.gloveColorName) {
+        ui.gloveColorName.textContent = lc.name + (lc.code ? (" (" + lc.code + ")") : "");
+      }
+      if (ui.gloveNoteName) {
+        var instStr = snap.audioMode === "wav" ? "Orijinal PİKSENFONİ WAV" : instrumentLabelTr(ui.instrumentSelect ? ui.instrumentSelect.value : "piano");
+        ui.gloveNoteName.textContent = (lc.note || "—") + " · " + instStr + " · " + (lc.source || "Sensör");
+      }
+    }
+
+    if (ui.gloveHistoryList) {
+      ui.gloveHistoryList.innerHTML = "";
+      if (!snap.history.length) {
+        var emptyP = document.createElement("p");
+        emptyP.className = "status-banner";
+        emptyP.style.margin = "0";
+        emptyP.style.width = "100%";
+        emptyP.textContent = "Henüz eldiven sinyali gelmedi. Deneyap Kart'ı yaklaştırın veya yukarıdaki renk pedlerine dokunun.";
+        ui.gloveHistoryList.appendChild(emptyP);
+      } else {
+        snap.history.forEach(function (entry) {
+          var chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "glove-log-chip";
+          chip.title = entry.at + " · " + entry.source + " (Tekrar dinlemek için dokunun)";
+          var dot = document.createElement("i");
+          dot.style.backgroundColor = entry.hex || "#ef4444";
+          chip.appendChild(dot);
+          chip.appendChild(document.createTextNode(entry.name + " · " + entry.note + " (" + entry.at + ")"));
+          chip.addEventListener("click", function () {
+            if (window.DuyuPlayGloveNote) window.DuyuPlayGloveNote(entry);
+          });
+          ui.gloveHistoryList.appendChild(chip);
+        });
+      }
+    }
   }
 
   function runVoiceCommand(raw) {
@@ -2975,18 +3294,19 @@
     else if (cmd.indexOf("fft") >= 0) { switchTab("explore", true); switchExploreSubview("fft"); }
     else if (cmd.indexOf("istatistik") >= 0 || cmd.indexOf("türkiye") >= 0) switchTab("lab", true);
     else if (cmd.indexOf("hafıza") >= 0 || cmd.indexOf("arşiv") >= 0) switchTab("share", true);
-    else if (cmd.indexOf("keşfet") >= 0 || cmd.indexOf("akış") >= 0) switchTab("feed", true);
+    else if (cmd.indexOf("eldiven") >= 0 || cmd.indexOf("sensör") >= 0) switchTab("glove", true);
+    else if (cmd.indexOf("keşfet") >= 0 || cmd.indexOf("akış") >= 0 || cmd.indexOf("galeri") >= 0) switchTab("feed", true);
     else if (cmd.indexOf("kamera") >= 0 || cmd.indexOf("fotoğraf") >= 0) ui.nativeCameraBtn.click();
-    else if (cmd.indexOf("galeri") >= 0) ui.nativeGalleryBtn.click();
     else if (cmd.indexOf("kaydet") >= 0) saveCurrentWorkToCloud();
     else if (cmd.indexOf("analiz") >= 0) analyzeCurrentImage(true);
     else if (cmd.indexOf("beste") >= 0 || cmd.indexOf("çal") >= 0 || cmd.indexOf("duyu") >= 0) playComposition();
     else if (cmd.indexOf("durdur") >= 0) stopComposition(true);
+    else if (cmd.indexOf("sessiz") >= 0 || cmd.indexOf("sus") >= 0) setSpeechEnabled(false, true);
     else if (cmd.indexOf("paylaş") >= 0) { switchTab("share", false); openSharePreview(); }
     else if (cmd.indexOf("oku") >= 0 || cmd.indexOf("betim") >= 0) speak(ui.altText.value.trim() || posts[state.activeIndex].getAttribute("data-description"));
     else if (cmd.indexOf("kontrast") >= 0) toggleContrast();
     else if (cmd.indexOf("büyük") >= 0) toggleText();
-    else announce("Komut anlaşılmadı. Fotoğraf, kaydet, besteyi çal, durdur, ızgara, Türkiye istatistik veya keşfet diyebilirsiniz.", true);
+    else announce("Komut anlaşılmadı. Fotoğraf, kaydet, besteyi çal, durdur, ızgara, istatistik, galeri veya eldiven diyebilirsiniz.", true);
   }
 
   function setListening(val) {
@@ -3037,6 +3357,99 @@
       });
     });
     ui.brandHomeBtn.addEventListener("click", function () { switchTab("studio", false); });
+
+    if (ui.topGloveBtn) {
+      ui.topGloveBtn.addEventListener("click", function () {
+        switchTab("glove", false);
+      });
+    }
+
+    if (ui.speechToggleBtn) {
+      ui.speechToggleBtn.addEventListener("click", function () {
+        tapHaptic("light");
+        setSpeechEnabled(!state.speechOn, true);
+      });
+    }
+    if (ui.gridSpeechToggleBtn) {
+      ui.gridSpeechToggleBtn.addEventListener("click", function () {
+        tapHaptic("light");
+        setSpeechEnabled(!state.speechOn, true);
+      });
+    }
+
+    if (ui.galleryAddCurrentBtn) {
+      ui.galleryAddCurrentBtn.addEventListener("click", function () {
+        if (ui.publicShareCheck) ui.publicShareCheck.checked = true;
+        saveCurrentWorkToCloud();
+      });
+    }
+
+    // Smart Glove (Firebase RTDB) controls & touch pads
+    if (ui.gloveConnectBtn && window.DuyuGlove) {
+      ui.gloveConnectBtn.addEventListener("click", function () {
+        tapHaptic("medium");
+        window.DuyuGlove.stopLiveListener();
+        window.DuyuGlove.startLiveListener();
+      });
+    }
+    if (ui.gloveClearHistoryBtn && window.DuyuGlove) {
+      ui.gloveClearHistoryBtn.addEventListener("click", function () {
+        tapHaptic("light");
+        window.DuyuGlove.clearHistory();
+      });
+    }
+    if (ui.gloveReplayBtn && window.DuyuGlove) {
+      ui.gloveReplayBtn.addEventListener("click", function () {
+        gloveReplayTimers.forEach(function (tid) { window.clearTimeout(tid); });
+        gloveReplayTimers = [];
+        var list = window.DuyuGlove.getSnapshot().history.slice().reverse();
+        if (!list.length) {
+          announce("Tekrar çalınacak eldiven melodisi yok. Önce renk pedlerine dokunun veya eldiveni okutun.", false);
+          return;
+        }
+        tapHaptic("medium");
+        announce(list.length + " notalık eldiven melodisi çalınıyor…", false);
+        list.forEach(function (item, idx) {
+          var tid = window.setTimeout(function () {
+            if (window.DuyuPlayGloveNote) window.DuyuPlayGloveNote(item);
+            if (ui.gloveOrb) {
+              ui.gloveOrb.textContent = item.note || "♪";
+              ui.gloveOrb.classList.add("pulse-hit");
+              window.setTimeout(function () {
+                if (ui.gloveOrb) ui.gloveOrb.classList.remove("pulse-hit");
+              }, 160);
+            }
+            if (ui.gloveHeroStage) {
+              ui.gloveHeroStage.style.setProperty("--glove-hex", item.hex || "#ef4444");
+              ui.gloveHeroStage.style.setProperty("--glove-rgb", hexToRgbTuple(item.hex));
+            }
+          }, idx * 320);
+          gloveReplayTimers.push(tid);
+        });
+      });
+    }
+    document.querySelectorAll("[data-glove-audio]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (!window.DuyuGlove) return;
+        tapHaptic("light");
+        window.DuyuGlove.setAudioMode(btn.getAttribute("data-glove-audio"));
+      });
+    });
+    document.querySelectorAll("[data-glove-pad]").forEach(function (pad) {
+      pad.addEventListener("click", function () {
+        if (!window.DuyuGlove) return;
+        window.DuyuGlove.simulateColor(pad.getAttribute("data-glove-pad"));
+      });
+    });
+    if (ui.gloveManualForm && ui.gloveManualInput && window.DuyuGlove) {
+      ui.gloveManualForm.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var code = ui.gloveManualInput.value.trim();
+        if (!code) return;
+        window.DuyuGlove.simulateColor(code);
+        ui.gloveManualInput.value = "";
+      });
+    }
 
     document.querySelectorAll("[data-subview]").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -3096,6 +3509,7 @@
       chip.addEventListener("click", function () {
         ui.body.classList.remove("high-contrast");
         ui.contrastToggle.setAttribute("aria-pressed", "false");
+        if (ui.sheetContrastState) ui.sheetContrastState.textContent = "Kapalı";
         safeStorageSet("duyu-high-contrast", "0");
         applyGlowTheme(chip.getAttribute("data-set-glow"));
         tapHaptic("light");
@@ -3103,12 +3517,8 @@
     });
 
     ui.sheetGuideBtn.addEventListener("click", function () {
-      state.guideOn = !state.guideOn;
-      ui.guideToggle.value = state.guideOn ? "on" : "off";
-      ui.sheetGuideBtn.setAttribute("aria-pressed", String(state.guideOn));
-      ui.sheetGuideState.textContent = state.guideOn ? "Açık" : "Kapalı";
-      safeStorageSet("duyu-guide", state.guideOn ? "on" : "off");
-      announce(state.guideOn ? "Sesli ve dokunsal rehber açıldı." : "Rehber kapatıldı.", false);
+      tapHaptic("light");
+      setSpeechEnabled(!state.speechOn, true);
     });
 
     // Daily Photo Scenario Categories & Yellowed Photo Restorer
@@ -3319,7 +3729,7 @@
       v4State.lastScrubKey = key;
       v4State.cursorRow = rr;
       v4State.cursorCol = cc;
-      updateCellInspector(isInitialTap && state.guideOn, false);
+      updateCellInspector(isInitialTap && state.speechOn, false);
     }
 
     var sweepTimers = [];
@@ -3365,7 +3775,7 @@
       else if (dir === "left") { if (c - 1 < 0) hit = true; else v4State.cursorCol = c - 1; }
       else if (dir === "down") { if (r + 1 >= v4State.gridRows) hit = true; else v4State.cursorRow = r + 1; }
       else if (dir === "up") { if (r - 1 < 0) hit = true; else v4State.cursorRow = r - 1; }
-      updateCellInspector(true, hit);
+      updateCellInspector(state.speechOn, hit);
     }
 
     document.querySelectorAll("[data-dpad]").forEach(function (btn) {
@@ -3514,7 +3924,7 @@
     }
     svCan.addEventListener("pointerdown", function (ev) {
       v4State.isScrubbingFft = true;
-      scrubFftAtX(ev.clientX, state.guideOn);
+      scrubFftAtX(ev.clientX, state.speechOn);
     });
     svCan.addEventListener("pointermove", function (ev) {
       if (!v4State.isScrubbingFft) return;
@@ -3525,10 +3935,10 @@
       if (!v4State.svFrames.length) return;
       if (ev.key === "ArrowRight") {
         ev.preventDefault();
-        updateSvFrameSummary(Math.min(v4State.svFrames.length - 1, v4State.svSelectedIdx + 1), true, "");
+        updateSvFrameSummary(Math.min(v4State.svFrames.length - 1, v4State.svSelectedIdx + 1), state.speechOn, "");
       } else if (ev.key === "ArrowLeft") {
         ev.preventDefault();
-        updateSvFrameSummary(Math.max(0, v4State.svSelectedIdx - 1), true, "");
+        updateSvFrameSummary(Math.max(0, v4State.svSelectedIdx - 1), state.speechOn, "");
       }
     });
 
@@ -3692,13 +4102,12 @@
     if (safeStorageGet("duyu-high-contrast") === "1") {
       ui.body.classList.add("high-contrast");
       ui.contrastToggle.setAttribute("aria-pressed", "true");
+      if (ui.sheetContrastState) ui.sheetContrastState.textContent = "Açık";
       syncBarColors();
     }
 
     state.guideOn = safeStorageGet("duyu-guide") !== "off";
-    ui.guideToggle.value = state.guideOn ? "on" : "off";
-    ui.sheetGuideBtn.setAttribute("aria-pressed", String(state.guideOn));
-    ui.sheetGuideState.textContent = state.guideOn ? "Açık" : "Kapalı";
+    setSpeechEnabled(safeStorageGet("duyu-speech-guide") === "on", false);
 
     if (Bridge.isNative()) {
       ui.nativeBadge.textContent = "Mobil Stüdyo";
@@ -3715,6 +4124,9 @@
 
     if (window.DuyuCloud) {
       window.DuyuCloud.onChange(syncCloudSnapshotUI);
+    }
+    if (window.DuyuGlove) {
+      window.DuyuGlove.onChange(renderGloveUI);
     }
 
     if ("serviceWorker" in navigator && window.location.protocol.indexOf("http") === 0) {

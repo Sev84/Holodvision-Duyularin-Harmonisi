@@ -28,7 +28,7 @@
         </span>
         <span class="brand-titles">
           <strong>DUYU SENSE</strong>
-          <small id="activeTabSubtitle">GÖRSEL → MÜZİK</small>
+          <small id="activeTabSubtitle">STÜDYO</small>
         </span>
       </button>
 
@@ -37,19 +37,20 @@
           <span class="account-avatar-mini" id="topAccountAvatar" aria-hidden="true">G</span>
           <span id="topAccountLabel">Giriş</span>
         </button>
-        <button class="icon-pill" id="themeSheetBtn" type="button" aria-label="Glow tema ve erişilebilirlik panelini aç" aria-expanded="false" aria-controls="quickSheet" title="Tema &amp; Glow">
+        <button class="icon-pill speech-pill-muted" id="speechToggleBtn" type="button" aria-label="Arka plan sesli okumayı aç veya kapat" aria-pressed="false" title="Arka Plan Sesli Okuma: Kapalı">🔇</button>
+        <button class="icon-pill" id="themeSheetBtn" type="button" aria-label="Glow tema ve erişilebilirlik panelini aç" aria-expanded="false" aria-controls="quickSheet" title="Tema &amp; Erişilebilirlik">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
             <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.04-.23-.29-.38-.63-.38-1.02 0-.83.67-1.5 1.5-1.5H16c3.31 0 6-2.69 6-6 0-4.96-4.49-8.94-10-8.94Z"/>
           </svg>
         </button>
-        <button class="icon-pill" id="contrastToggle" type="button" aria-label="Yüksek kontrastı aç" aria-pressed="false" title="Yüksek Kontrast">◐</button>
         <button class="icon-pill" id="voiceButton" type="button" aria-label="Sesli komut dinlemeyi başlat" aria-pressed="false" title="Sesli Komut">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
             <path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>
           </svg>
         </button>
+        <button class="icon-pill top-glove-pill" id="topGloveBtn" type="button" aria-label="Akıllı Eldiven Firebase iletişim sekmesini aç" title="Akıllı Eldiven (Firebase)">🧤</button>
       </div>
     </div>
 
@@ -99,11 +100,14 @@
         <button type="button" class="sheet-toggle-btn" id="textToggle" aria-pressed="false">
           <span>A+ Büyük Yazı</span><b id="sheetTextState">Kapalı</b>
         </button>
-        <button type="button" class="sheet-toggle-btn" id="sheetGuideBtn" aria-pressed="true">
-          <span>🔊 Sesli &amp; Haptik Rehber</span><b id="sheetGuideState">Açık</b>
+        <button type="button" class="sheet-toggle-btn" id="contrastToggle" aria-label="Yüksek kontrastı aç" aria-pressed="false">
+          <span>◐ Yüksek Kontrast</span><b id="sheetContrastState">Kapalı</b>
         </button>
-        <button type="button" class="sheet-toggle-btn" id="sideVoiceButton" style="grid-column: 1 / -1;">
-          <span>🎙 Sesli Komut Dinleyici</span><b id="voiceStatus">Hazır</b>
+        <button type="button" class="sheet-toggle-btn" id="sheetGuideBtn" aria-pressed="false">
+          <span>🔇 Arka Plan Sesli Okuma</span><b id="sheetGuideState">Kapalı</b>
+        </button>
+        <button type="button" class="sheet-toggle-btn" id="sideVoiceButton">
+          <span>🎙 Sesli Komut</span><b id="voiceStatus">Hazır</b>
         </button>
       </div>
     </div>
@@ -226,8 +230,16 @@
             <figure class="canvas-frame processed-frame">
               <header><span>DUYU</span><span id="modeLabel">Piksel</span></header>
               <div class="canvas-placeholder" id="processedPlaceholder">Piksel / Neon dönüşümü…</div>
-              <canvas id="processedCanvas" width="640" height="400" aria-label="Dönüştürülmüş görsel" hidden></canvas>
+              <div class="canvas-overlay-wrap" id="processedCanvasWrap">
+                <canvas id="processedCanvas" width="640" height="400" aria-label="Dönüştürülmüş görsel" hidden></canvas>
+                <canvas id="scanOverlayCanvas" class="scan-overlay-canvas" width="640" height="400" aria-hidden="true"></canvas>
+              </div>
             </figure>
+          </div>
+
+          <div class="scan-telemetry-strip" id="scanTelemetryStrip" aria-live="off">
+            <span id="scanCoordsText">📍 Tarama işaretleyicisi hazır (Besteyi Çal'a dokunun)</span>
+            <strong id="scanNoteText">Ses &amp; Yön: —</strong>
           </div>
 
           <div class="mode-pill-row" role="group" aria-label="Görsel dönüşüm modu">
@@ -388,6 +400,7 @@
 
           <div class="action-row" style="margin-top:0; margin-bottom:10px;">
             <button class="button primary grow" id="sweepRowBtn" type="button" aria-pressed="false">▶ Stereo Tara (Otomatik Alt Satır)</button>
+            <button class="button grow" id="gridSpeechToggleBtn" type="button" aria-pressed="false">🔇 Arka Plan Ses: Kapalı</button>
             <button class="button grow" id="speakCellBtn" type="button">🔊 Hücreyi Seslendir</button>
           </div>
 
@@ -651,8 +664,8 @@
           </div>
 
           <label class="check-line">
-            <input id="publicShareCheck" type="checkbox">
-            <span>Bu çalışmayı <strong>Keşfet</strong> topluluk akışında diğer kullanıcılarla da paylaş (kapatırsanız yalnızca özel hafızanızda kalır).</span>
+            <input id="publicShareCheck" type="checkbox" checked>
+            <span>Kaydettiğimde bu çalışmayı <strong>Galeri</strong> akışına da otomatik ekle (kapatırsanız yalnızca özel hafızanızda kalır).</span>
           </label>
           <label class="check-line">
             <input id="transparencyLabel" type="checkbox" checked>
@@ -664,7 +677,7 @@
           </label>
 
           <div class="action-row">
-            <button class="button primary grow" id="saveArchive" type="button" disabled>☁️ Bulut Hafızama Kaydet</button>
+            <button class="button primary grow" id="saveArchive" type="button" disabled>☁️ Bulut Hafızama &amp; Galeriye Kaydet</button>
             <button class="button soft grow" id="shareSosyalAg" type="button" disabled>↗ Paylaşım Menüsü</button>
           </div>
 
@@ -691,14 +704,27 @@
             <button class="button grow" id="openSosyalAg" type="button">Şablon Kopyala</button>
           </div>
 
-          <p class="status-banner" id="shareStatus">Bulut kaydı kendi Google hesabınıza yapılır; sosyal ağ paylaşımında son onayı siz verirsiniz.</p>
+          <p class="status-banner" id="shareStatus">Kaydettiğiniz çalışmalar hem kişisel Google hafızanıza hem de Galeriye eklenir; sosyal ağ paylaşımında son onayı siz verirsiniz.</p>
         </article>
       </section>
 
       <!-- =====================================================================
-           TAB 5: ERİŞİLEBİLİR TOPLULUK KEŞFET AKIŞI (FEED)
+           TAB 5: CANLI TOPLULUK GALERİSİ & KEŞFET (FEED)
            ===================================================================== -->
       <section class="app-view" id="view-feed" role="tabpanel" aria-labelledby="tabbtn-feed" hidden>
+
+        <article class="glass-card" style="padding:14px 16px;">
+          <div class="gallery-hero-head">
+            <div class="card-title-group">
+              <h2 style="margin:0; font-size:0.98rem;">Canlı Topluluk Galerisi</h2>
+              <p style="margin:3px 0 0; font-size:0.74rem; color:var(--muted);">Kullanıcıların kaydettiği tüm besteler ve sesli görseller burada otomatik listelenir.</p>
+            </div>
+            <span class="chip-tag" id="galleryLiveCount">Canlı</span>
+          </div>
+          <div class="action-row" style="margin-top:10px;">
+            <button type="button" class="button primary grow" id="galleryAddCurrentBtn">☁️ Stüdyodaki Bestemi Galeriye Ekle</button>
+          </div>
+        </article>
 
         <label class="search-bar" id="searchBox">
           <span aria-hidden="true">⌕</span>
@@ -825,6 +851,112 @@
         </div>
       </section>
 
+      <!-- =====================================================================
+           TAB 6: RENKLERİN SENFONİSİ — AKILLI ELDİVEN FİREBASE İLETİŞİMİ (GLOVE)
+           ===================================================================== -->
+      <section class="app-view" id="view-glove" role="tabpanel" aria-labelledby="tabbtn-glove" hidden>
+        <article class="glass-card" aria-labelledby="gloveSectionTitle">
+          <header class="card-header">
+            <span class="card-step-badge" aria-hidden="true">🧤</span>
+            <div class="card-title-group">
+              <h2 id="gloveSectionTitle">Renklerin Senfonisi · Akıllı Eldiven</h2>
+              <p>Orijinal HOLO-D-VISION / PİKSENFONİ Firebase kaynağından (<code>/sensorData/color</code>) Deneyap Kart renk sinyallerini canlı okur.</p>
+            </div>
+            <span class="chip-tag" id="gloveConnBadge">Hazır</span>
+          </header>
+
+          <div class="glove-hero-stage" id="gloveHeroStage" style="--glove-hex:#ef4444; --glove-rgb:239, 68, 68;">
+            <div class="glove-orb" id="gloveOrb" aria-hidden="true">Do4</div>
+            <strong id="gloveColorName" style="display:block; font-size:1.15rem; letter-spacing:-0.02em;">Eldiven Sinyali Bekleniyor</strong>
+            <span id="gloveNoteName" style="display:block; margin-top:4px; font-size:0.8rem; color:var(--brand-bright); font-weight:800;">Bütünleşik Deneyim · Canlı Firebase Akışı</span>
+            <small id="gloveStatusText" style="display:block; margin-top:6px; font-size:0.73rem; color:var(--muted);">Firebase Realtime Database bağlantısı hazır.</small>
+          </div>
+
+          <div class="action-row">
+            <button type="button" class="button primary grow" id="gloveConnectBtn">⚡ Canlı Eldiveni Bağla</button>
+            <button type="button" class="button soft grow" id="gloveReplayBtn">▶ Melodiyi Tekrar Çal</button>
+          </div>
+
+          <div class="stage-toolbar" style="margin-top:12px;">
+            <span class="sheet-label" style="margin:0;">ELDİVEN SES MOTORU</span>
+            <div class="segmented-control" role="group" aria-label="Eldiven ses motoru seçimi">
+              <button type="button" class="seg-btn active" data-glove-audio="instrument">🎻 Stüdyo Enstrümanı</button>
+              <button type="button" class="seg-btn" data-glove-audio="wav">♫ Orijinal PİKSENFONİ WAV</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="glass-card" aria-labelledby="glovePadsTitle">
+          <header class="card-header">
+            <div class="card-title-group">
+              <h2 id="glovePadsTitle">Renk Sensörü Dokunmatik Simülatör</h2>
+              <p>Eldiven yanınızda değilken orijinal sensör kodlarını dokunarak test edin; sesler seçtiğiniz enstrümanla çalar.</p>
+            </div>
+          </header>
+
+          <div class="glove-pad-grid" role="group" aria-label="Akıllı eldiven renk sensörü düğmeleri">
+            <button type="button" class="glove-pad" data-glove-pad="krmz">
+              <span class="glove-pad-dot" style="background:#ef4444;"></span>
+              <strong>Kırmızı</strong><small>krmz · Do4</small>
+            </button>
+            <button type="button" class="glove-pad" data-glove-pad="trnc">
+              <span class="glove-pad-dot" style="background:#f97316;"></span>
+              <strong>Turuncu</strong><small>trnc · Re4</small>
+            </button>
+            <button type="button" class="glove-pad" data-glove-pad="sari">
+              <span class="glove-pad-dot" style="background:#eab308;"></span>
+              <strong>Sarı</strong><small>sari · Mi4</small>
+            </button>
+            <button type="button" class="glove-pad" data-glove-pad="ysl">
+              <span class="glove-pad-dot" style="background:#22c55e;"></span>
+              <strong>Yeşil</strong><small>ysl · Fa4</small>
+            </button>
+            <button type="button" class="glove-pad" data-glove-pad="mavi">
+              <span class="glove-pad-dot" style="background:#3b82f6;"></span>
+              <strong>Mavi</strong><small>mavi · Sol4</small>
+            </button>
+            <button type="button" class="glove-pad" data-glove-pad="mor">
+              <span class="glove-pad-dot" style="background:#8b5cf6;"></span>
+              <strong>Mor</strong><small>mor · La4</small>
+            </button>
+            <button type="button" class="glove-pad" data-glove-pad="pembe">
+              <span class="glove-pad-dot" style="background:#ec4899;"></span>
+              <strong>Pembe</strong><small>pmb · Si4</small>
+            </button>
+            <button type="button" class="glove-pad" data-glove-pad="siyah">
+              <span class="glove-pad-dot" style="background:#111827;"></span>
+              <strong>Siyah</strong><small>siyah · Kick</small>
+            </button>
+            <button type="button" class="glove-pad" data-glove-pad="gri">
+              <span class="glove-pad-dot" style="background:#6b7280;"></span>
+              <strong>Gri</strong><small>gri · Snare</small>
+            </button>
+            <button type="button" class="glove-pad" data-glove-pad="beyaz">
+              <span class="glove-pad-dot" style="background:#f8fafc; border-color:#94a3b8;"></span>
+              <strong>Beyaz</strong><small>beyaz · Es</small>
+            </button>
+          </div>
+
+          <form id="gloveManualForm" class="action-row" style="margin-top:12px;">
+            <input id="gloveManualInput" type="text" placeholder="Kod yazın (krmz, trnc, sari, ysl, mavi, mor, pembe)…" aria-label="Sensör renk kodu girişi" style="flex:1; min-height:42px; padding:0 12px; border-radius:12px; border:1px solid var(--line); background:var(--canvas-elevated);">
+            <button type="submit" class="button primary">Gönder</button>
+          </form>
+        </article>
+
+        <article class="glass-card" aria-labelledby="gloveHistoryTitle">
+          <header class="card-header">
+            <div class="card-title-group">
+              <h2 id="gloveHistoryTitle">Canlı Eldiven Melodi Akışı</h2>
+              <p>Sensörden okunan son 24 renk-nota sinyali kronolojik olarak kaydedilir.</p>
+            </div>
+            <button type="button" class="mini-button" id="gloveClearHistoryBtn">Temizle</button>
+          </header>
+          <div class="glove-history-strip" id="gloveHistoryList">
+            <p class="status-banner" style="margin:0; width:100%;">Henüz eldiven sinyali gelmedi. Deneyap Kart'ı yaklaştırın veya yukarıdaki renk pedlerine dokunun.</p>
+          </div>
+        </article>
+      </section>
+
     </main>
   </div>
 
@@ -840,9 +972,9 @@
     <button type="button" class="mini-stop-btn" id="miniStopBtn">■ Durdur</button>
   </aside>
 
-  <!-- 5-TAB NATIVE GLASS BOTTOM NAVIGATION -->
+  <!-- 6-TAB NATIVE GLASS BOTTOM NAVIGATION -->
   <nav class="bottom-tabbar" aria-label="Ana uygulama sekmeleri">
-    <div class="tabbar-inner" role="tablist">
+    <div class="tabbar-inner six-tabs" role="tablist">
       <button type="button" class="tab-btn is-active" id="tabbtn-studio" role="tab" aria-selected="true" aria-controls="view-studio" data-tab="studio">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
@@ -854,7 +986,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/>
         </svg>
-        <span>Izgara &amp; FFT</span>
+        <span>Izgara</span>
       </button>
 
       <button type="button" class="tab-btn" id="tabbtn-lab" role="tab" aria-selected="false" aria-controls="view-lab" data-tab="lab">
@@ -873,9 +1005,16 @@
 
       <button type="button" class="tab-btn" id="tabbtn-feed" role="tab" aria-selected="false" aria-controls="view-feed" data-tab="feed">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+          <rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
         </svg>
-        <span>Keşfet</span>
+        <span>Galeri</span>
+      </button>
+
+      <button type="button" class="tab-btn" id="tabbtn-glove" role="tab" aria-selected="false" aria-controls="view-glove" data-tab="glove">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
+        </svg>
+        <span>Eldiven</span>
       </button>
     </div>
   </nav>
@@ -904,6 +1043,7 @@
 
   <script src="capacitor-bridge.js"></script>
   <script src="firebase-cloud.js"></script>
+  <script src="glove-rtdb.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
