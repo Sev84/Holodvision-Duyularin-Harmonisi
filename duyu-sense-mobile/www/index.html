@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
+  <meta name="theme-color" content="#12151b" id="metaThemeColor">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="DUYU SENSE — Günlük hayattaki fotoğrafları ve eski anıları pikselleştiren, renkten uzamsal müzik üreten, kişisel bulut hafızalı erişilebilir mobil uygulama.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <title>DUYU SENSE — Görsel-İşitsel Dönüşüm ve Bulut Hafıza Stüdyosu</title>
+</head>
+<body data-glow-theme="crimson">
+  <a class="skip-link" href="#main-content">Ana içeriğe geç</a>
+
+  <!-- NATIVE-STYLE FROSTED GLASS TOP APP BAR -->
+  <header class="app-topbar" aria-label="Uygulama üst çubuğu">
+    <div class="topbar-inner">
+      <button class="brand-cluster" id="brandHomeBtn" type="button" aria-label="DUYU SENSE Stüdyo ana ekranına dön">
+        <span class="brand-emblem" id="brandEmblem" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12c2.5-5 6-8 10-8s7.5 3 10 8c-2.5 5-6 8-10 8s-7.5-3-10-8Z"/>
+            <path d="M7 12h2l1.6-3.5L13 16l1.8-4H17"/>
+          </svg>
+        </span>
+        <span class="brand-titles">
+          <strong>DUYU SENSE</strong>
+          <small id="activeTabSubtitle">GÖRSEL → MÜZİK</small>
+        </span>
+      </button>
+
+      <div class="top-quick-actions">
+        <button class="account-pill" id="accountSheetBtn" type="button" aria-label="Google kullanıcı hesabı ve bulut hafıza panelini aç" aria-expanded="false" aria-controls="accountSheet">
+          <span class="account-avatar-mini" id="topAccountAvatar" aria-hidden="true">G</span>
+          <span id="topAccountLabel">Giriş</span>
+        </button>
+        <button class="icon-pill" id="themeSheetBtn" type="button" aria-label="Glow tema ve erişilebilirlik panelini aç" aria-expanded="false" aria-controls="quickSheet" title="Tema &amp; Glow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.04-.23-.29-.38-.63-.38-1.02 0-.83.67-1.5 1.5-1.5H16c3.31 0 6-2.69 6-6 0-4.96-4.49-8.94-10-8.94Z"/>
+          </svg>
+        </button>
+        <button class="icon-pill" id="contrastToggle" type="button" aria-label="Yüksek kontrastı aç" aria-pressed="false" title="Yüksek Kontrast">◐</button>
+        <button class="icon-pill" id="voiceButton" type="button" aria-label="Sesli komut dinlemeyi başlat" aria-pressed="false" title="Sesli Komut">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- COLLAPSIBLE GOOGLE ACCOUNT & TURKEY CITY SHEET -->
+    <div class="quick-sheet" id="accountSheet" hidden role="region" aria-label="Google Hesabı ve Türkiye Şehir Seçimi">
+      <div class="account-sheet-card">
+        <div style="min-width:0; flex:1;">
+          <strong id="accountSheetName" style="display:block; font-size:0.86rem;">Kişisel Bulut Hesabı</strong>
+          <small id="accountSheetDesc" style="display:block; font-size:0.72rem; color:var(--muted);">Google hesabınızla giriş yaparak çektiğiniz resimleri hafızanıza kaydedin ve Türkiye istatistiklerine katılın.</small>
+        </div>
+        <button type="button" class="button primary" id="googleSignInBtn" style="min-height:40px; padding:0 14px;">Google ile Giriş Yap</button>
+        <button type="button" class="button danger" id="googleSignOutBtn" hidden style="min-height:40px; padding:0 14px;">Çıkış Yap</button>
+      </div>
+
+      <div class="control-box">
+        <label for="userCitySelect"><span>Bulunduğunuz İl (Türkiye İstatistiği)</span></label>
+        <select id="userCitySelect" aria-label="Bulunduğunuz Türkiye ili seçimi"></select>
+      </div>
+
+      <div class="external-signin-banner" id="externalSignInBanner" hidden role="alert">
+        <span id="externalSignInMsg">Google ile güvenli giriş için uygulamayı tam tarayıcı sekmesinde açın.</span>
+        <a id="externalSignInLink" href="./" target="_blank" rel="noopener noreferrer">Tarayıcıda Aç ve Giriş Yap</a>
+      </div>
+    </div>
+
+    <!-- COLLAPSIBLE GLOW THEME & ACCESSIBILITY SHEET -->
+    <div class="quick-sheet" id="quickSheet" hidden role="region" aria-label="Glow Tema ve Erişilebilirlik Ayarları">
+      <span class="sheet-label">GLOW ATMOSFER &amp; TEMA SEÇİMİ</span>
+      <div class="glow-chip-scroller">
+        <button type="button" class="glow-chip active" data-set-glow="crimson">
+          <span class="glow-dot" style="background:#ef4444;box-shadow:0 0 8px #ef4444;"></span>Füme Kırmızı
+        </button>
+        <button type="button" class="glow-chip" data-set-glow="cyan">
+          <span class="glow-dot" style="background:#38bdf8;box-shadow:0 0 8px #38bdf8;"></span>Buz Mavisi
+        </button>
+        <button type="button" class="glow-chip" data-set-glow="emerald">
+          <span class="glow-dot" style="background:#10b981;box-shadow:0 0 8px #10b981;"></span>Füme Zümrüt
+        </button>
+        <button type="button" class="glow-chip" data-set-glow="violet">
+          <span class="glow-dot" style="background:#a855f7;box-shadow:0 0 8px #a855f7;"></span>Mor Neon
+        </button>
+        <button type="button" class="glow-chip" data-set-glow="light-gray">
+          <span class="glow-dot" style="background:#e5e7eb;border:1.5px solid #c81e1e;"></span>Açık Modern
+        </button>
+      </div>
+      <div class="sheet-toggles">
+        <button type="button" class="sheet-toggle-btn" id="textToggle" aria-pressed="false">
+          <span>A+ Büyük Yazı</span><b id="sheetTextState">Kapalı</b>
+        </button>
+        <button type="button" class="sheet-toggle-btn" id="sheetGuideBtn" aria-pressed="true">
+          <span>🔊 Sesli &amp; Haptik Rehber</span><b id="sheetGuideState">Açık</b>
+        </button>
+        <button type="button" class="sheet-toggle-btn" id="sideVoiceButton" style="grid-column: 1 / -1;">
+          <span>🎙 Sesli Komut Dinleyici</span><b id="voiceStatus">Hazır</b>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN MOBILE APP VIEWPORT -->
+  <div class="app-shell">
+    <main class="views-viewport" id="main-content" tabindex="-1">
+
+      <!-- =====================================================================
+           TAB 1: GÜNLÜK FOTOĞRAF & MÜZİK STÜDYOSU (STUDIO)
+           ===================================================================== -->
+      <section class="app-view is-active" id="view-studio" role="tabpanel" aria-labelledby="tabbtn-studio">
+
+        <!-- STEP 1: DAILY LIFE CAMERA, GALLERY & OLD PHOTO RESTORATION -->
+        <article class="glass-card" id="sourceStep" aria-labelledby="sourceTitle">
+          <header class="card-header">
+            <span class="card-step-badge" aria-hidden="true">1</span>
+            <div class="card-title-group">
+              <h1 id="sourceTitle">Günlük Fotoğraf Çek veya Anı Seç</h1>
+              <p>Çevrenizdeki nesneleri, sokakları veya sararmış eski fotoğrafları çekip sese dönüştürün.</p>
+            </div>
+            <span class="chip-tag" id="nativeBadge">Canlı Stüdyo</span>
+          </header>
+
+          <div class="capture-deck">
+            <button class="capture-tile primary-tile" id="nativeCameraBtn" type="button" data-guide="Kamera düğmesi. Günlük hayattan yeni bir fotoğraf çekmek için dokunun.">
+              <span class="capture-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>
+                </svg>
+              </span>
+              <strong>Fotoğraf Çek</strong>
+              <span>Günlük hayat</span>
+            </button>
+            <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden aria-label="Kamerayla fotoğraf çek">
+
+            <button class="capture-tile" id="nativeGalleryBtn" type="button" data-guide="Galeri düğmesi. Telefondaki bir fotoğrafı veya taranmış resmi seçmek için dokunun.">
+              <span class="capture-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+                </svg>
+              </span>
+              <strong>Galeriden Seç</strong>
+              <span>Albüm &amp; Tarama</span>
+            </button>
+            <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif" hidden aria-label="Galeriden görsel seç">
+
+            <button class="capture-tile" id="sampleAnalysis" type="button" data-guide="Örnek çalışma düğmesi. Hazır sanat eserleriyle denemek için dokunun.">
+              <span class="capture-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m12 3-1.9 5.8-5.8 1.9 5.8 1.9L12 18l1.9-5.8 5.8-1.9-5.8-1.9L12 3Z"/><path d="M5 3v4"/><path d="M3 5h4"/>
+                </svg>
+              </span>
+              <strong>Örnek Eser</strong>
+              <span>Hemen dene</span>
+            </button>
+          </div>
+
+          <!-- Daily Life & Old Photo Scenario Selector -->
+          <div class="daily-category-strip" role="group" aria-label="Çekim ve fotoğraf türü">
+            <button type="button" class="cat-chip is-selected" data-photo-cat="Günlük Hayat">📷 Günlük Hayat</button>
+            <button type="button" class="cat-chip" data-photo-cat="Sararmış / Eski Anı">🖼️ Sararmış / Eski Fotoğraf</button>
+            <button type="button" class="cat-chip" data-photo-cat="Doğa &amp; Sokak">🌿 Doğa &amp; Sokak</button>
+            <button type="button" class="cat-chip" data-photo-cat="Sanat &amp; Nesne">🎨 Sanat &amp; Nesne</button>
+          </div>
+
+          <!-- Yellowed / Faded Photo Auto-Restorer & Daily Lighting Enhancer -->
+          <label class="enhance-toggle-bar" for="enhancePhotoToggle">
+            <div>
+              <strong>✨ Sararmış &amp; Loş Fotoğraf Canlandırıcı</strong>
+              <small>Eski baskılardaki sarı tonu dengeler, günlük çekimlerde kontrastı netleştirir.</small>
+            </div>
+            <input type="checkbox" id="enhancePhotoToggle">
+          </label>
+
+          <!-- Built-in Masterpiece Presets -->
+          <div class="sample-strip" role="group" aria-label="Hazır sanat eseri örnekleri">
+            <button type="button" class="sample-pill is-selected" data-preset-art="mural">
+              <span class="sample-thumb" aria-hidden="true"></span>Soyut Mural
+            </button>
+            <button type="button" class="sample-pill" data-preset-art="inci">
+              <img class="sample-thumb" src="assets/samples/inci-kupeli-kiz.jpg" alt="" aria-hidden="true">İnci Küpeli Kız
+            </button>
+            <button type="button" class="sample-pill" data-preset-art="monalisa">
+              <img class="sample-thumb" src="assets/samples/mona-lisa.jpg" alt="" aria-hidden="true">Mona Lisa
+            </button>
+            <button type="button" class="sample-pill" data-preset-art="picasso">
+              <img class="sample-thumb" src="assets/samples/picasso-olga.jpg" alt="" aria-hidden="true">Picasso · Olga
+            </button>
+          </div>
+
+          <p class="status-banner" id="fileStatus" role="status">Görsel hazır. Görünüm modunu seçip besteyi dinleyebilir veya bulut hafızanıza kaydedebilirsiniz.</p>
+        </article>
+
+        <!-- STEP 2: VISUAL STAGE + REAL-TIME HARMONIC SPECTRUM -->
+        <article class="glass-card" id="visualStep" aria-labelledby="visualTitle">
+          <header class="card-header">
+            <span class="card-step-badge" aria-hidden="true">2</span>
+            <div class="card-title-group">
+              <h2 id="visualTitle">Görsel Dönüşüm &amp; Canlı Spektrum</h2>
+              <p>Renk tonu notayı, parlaklık oktavı, doygunluk vuruş gücünü belirler.</p>
+            </div>
+          </header>
+
+          <div class="stage-toolbar">
+            <div class="segmented-control" role="group" aria-label="Tuval görünüm düzeni">
+              <button type="button" class="seg-btn active" data-stage-btn="split">Yan Yana</button>
+              <button type="button" class="seg-btn" data-stage-btn="focus">Dönüşüm Odak</button>
+            </div>
+            <span class="chip-tag" id="sourceDimensions">—</span>
+          </div>
+
+          <div class="canvas-stage" id="canvasStage" data-stage-layout="split">
+            <figure class="canvas-frame source-frame">
+              <header><span>Orijinal</span><span>Kaynak</span></header>
+              <div class="canvas-placeholder" id="sourcePlaceholder">Görsel bekleniyor…</div>
+              <canvas id="sourceCanvas" width="640" height="400" aria-label="Seçilen orijinal görsel" hidden></canvas>
+            </figure>
+            <figure class="canvas-frame processed-frame">
+              <header><span>DUYU</span><span id="modeLabel">Piksel</span></header>
+              <div class="canvas-placeholder" id="processedPlaceholder">Piksel / Neon dönüşümü…</div>
+              <canvas id="processedCanvas" width="640" height="400" aria-label="Dönüştürülmüş görsel" hidden></canvas>
+            </figure>
+          </div>
+
+          <div class="mode-pill-row" role="group" aria-label="Görsel dönüşüm modu">
+            <button type="button" class="mode-pill active" data-mode-pill="pixel">▦ Piksel</button>
+            <button type="button" class="mode-pill" data-mode-pill="neon">✦ Neon Glow</button>
+            <button type="button" class="mode-pill" data-mode-pill="palette">◉ Ana–Ara Renk</button>
+            <button type="button" class="mode-pill" data-mode-pill="gray">◐ Siyah–Beyaz</button>
+            <button type="button" class="mode-pill" data-mode-pill="original">◫ Orijinal</button>
+          </div>
+
+          <div class="visualizer-card" aria-label="Canlı frekans ve nota görselleştirici">
+            <div class="visualizer-head">
+              <span class="visualizer-title">
+                <i class="live-dot" id="liveDot" aria-hidden="true"></i>Canlı Akustik Spektrum
+              </span>
+              <span class="live-note-readout" id="liveNoteReadout">Hazır · 84 Adım</span>
+            </div>
+            <canvas id="liveSpectrumCanvas" width="680" height="140" aria-hidden="true"></canvas>
+          </div>
+
+          <div class="control-grid">
+            <div class="control-box" hidden>
+              <label for="viewMode">Görünüm</label>
+              <select id="viewMode">
+                <option value="pixel">Piksel renkleri</option>
+                <option value="neon">Neon renkler</option>
+                <option value="palette">Ana ve ara renkler</option>
+                <option value="gray">Siyah–beyaz değerler</option>
+                <option value="original">Orijinal</option>
+              </select>
+            </div>
+            <div class="control-box">
+              <label for="gridSize"><span>Piksel Boyutu</span><output id="gridOutput">18 px</output></label>
+              <input id="gridSize" type="range" min="6" max="40" step="2" value="18">
+            </div>
+            <div class="control-box">
+              <label for="tempo"><span>Tempo (Hız)</span><output id="tempoOutput">96 BPM</output></label>
+              <input id="tempo" type="range" min="60" max="180" step="2" value="96">
+            </div>
+            <div class="control-box">
+              <label for="scaleSelect"><span>Müzik Dizisi</span></label>
+              <select id="scaleSelect">
+                <option value="pentatonic">Pentatonik (Akıcı)</option>
+                <option value="major">Majör (Aydınlık)</option>
+                <option value="minor">Minör (Derin)</option>
+              </select>
+            </div>
+            <div class="control-box">
+              <label for="instrumentSelect"><span>Enstrüman Tınısı</span></label>
+              <select id="instrumentSelect">
+                <option value="sine">Yumuşak (Sinüs)</option>
+                <option value="triangle">Parlak (Üçgen)</option>
+                <option value="square">Dijital (Kare)</option>
+                <option value="sawtooth">Neon Synth (Testere)</option>
+              </select>
+            </div>
+            <div class="control-box" hidden>
+              <label for="guideToggle">Dokunsal–sesli rehber</label>
+              <select id="guideToggle"><option value="on">Açık</option><option value="off">Kapalı</option></select>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button class="button success grow" id="playComposition" type="button" disabled data-guide="Besteyi çal düğmesi. Görselden üretilen müziği dinlemek için dokunun.">▶ Besteyi Çal</button>
+            <button class="button danger" id="stopComposition" type="button" disabled aria-label="Besteyi durdur">■ Durdur</button>
+            <button class="button primary grow" id="quickCloudSaveBtn" type="button" disabled data-guide="Bu resmi ve besteyi Google hesabınızdaki bulut hafızasına kaydedin.">☁️ Hafızama Kaydet</button>
+          </div>
+
+          <div class="action-row">
+            <button class="button grow" id="analyzeImage" type="button" disabled>◉ Yeniden Analiz</button>
+            <button class="button grow" id="downloadPng" type="button" disabled>↓ PNG</button>
+            <button class="button grow" id="downloadWav" type="button" disabled>↓ WAV Ses</button>
+            <button class="button warning grow" id="makeVideo" type="button" disabled>▣ Sesli Video</button>
+          </div>
+
+          <p class="status-banner" id="composeStatus" role="status">Önce bir görsel seçip analiz edin.</p>
+        </article>
+
+        <!-- STEP 3: EXPLAINABLE VISUAL ANALYSIS SUMMARY -->
+        <article class="glass-card" id="analysisResult" hidden aria-labelledby="analysisTitle">
+          <header class="card-header">
+            <span class="card-step-badge" aria-hidden="true">3</span>
+            <div class="card-title-group">
+              <h2 id="analysisTitle">Açıklanabilir Renk &amp; Doku Analizi</h2>
+              <p id="analysisDescription" class="selectable-text"></p>
+            </div>
+          </header>
+
+          <div class="color-list" id="analysisColors" aria-label="Baskın renkler"></div>
+
+          <div class="kpi-trio">
+            <div class="kpi-tile"><small>Ort. Parlaklık</small><strong id="brightnessMetric">—</strong></div>
+            <div class="kpi-tile"><small>Doygunluk</small><strong id="saturationMetric">—</strong></div>
+            <div class="kpi-tile"><small>Beste Adımı</small><strong id="noteMetric">—</strong></div>
+          </div>
+
+          <div class="action-row">
+            <button class="button soft grow" type="button" data-goto-tab="explore">⊞ 3B Akustik Izgarada Dokunarak Keşfet →</button>
+          </div>
+
+          <div class="honesty-banner">
+            <strong>Şeffaflık:</strong> Bu sürüm nesne veya kimlik tanımaz; yön, renk ve parlaklık ölçümlerinden deterministik beste ve düzenlenebilir taslak üretir.
+          </div>
+        </article>
+      </section>
+
+      <!-- =====================================================================
+           TAB 2: 3B UZAMSAL AKUSTİK IZGARA & 2048 HANN FFT (EXPLORE)
+           ===================================================================== -->
+      <section class="app-view" id="view-explore" role="tabpanel" aria-labelledby="tabbtn-explore" hidden>
+
+        <div class="subview-tabs" role="tablist" aria-label="Keşif motoru seçimi">
+          <button type="button" class="subview-tab active" id="subTabGrid" data-subview="grid" role="tab" aria-selected="true">⊞ 3B Akustik Izgara</button>
+          <button type="button" class="subview-tab" id="subTabFft" data-subview="fft" role="tab" aria-selected="false">∿ Ses → Görsel FFT</button>
+        </div>
+
+        <article class="glass-card" id="acousticGridSection" aria-labelledby="acousticGridTitle">
+          <header class="card-header">
+            <div class="card-title-group">
+              <h2 id="acousticGridTitle">3B Uzamsal Stereo Akustik Izgara</h2>
+              <p>Parmağınızı hücreler üzerinde gezdirin veya otomatik alt satır taramasını başlatın.</p>
+            </div>
+          </header>
+
+          <div class="action-row" style="margin-top:0; margin-bottom:10px;">
+            <button class="button primary grow" id="sweepRowBtn" type="button" aria-pressed="false">▶ Stereo Tara (Otomatik Alt Satır)</button>
+            <button class="button grow" id="speakCellBtn" type="button">🔊 Hücreyi Seslendir</button>
+          </div>
+
+          <div class="acoustic-grid-shell" id="acousticGridShell">
+            <div id="acousticGrid" class="acoustic-grid" tabindex="0" role="grid" aria-label="Dokunsal ve işitsel renk-ses keşif ızgarası."></div>
+          </div>
+
+          <div class="stereo-radar" aria-hidden="true">
+            <div class="stereo-radar-labels">
+              <span>◄ SOL KULAK (-1.00)</span>
+              <span id="stereoRadarText">MERKEZ (0.00)</span>
+              <span>SAĞ KULAK (+1.00) ►</span>
+            </div>
+            <div class="stereo-track">
+              <span class="stereo-puck" id="stereoPuck"></span>
+            </div>
+          </div>
+
+          <div class="mobile-dpad" role="group" aria-label="Tek elle dokunsal ızgara yön tuşları">
+            <button type="button" class="dpad-btn" data-dpad="left" aria-label="Sol hücre">◀</button>
+            <button type="button" class="dpad-btn" data-dpad="up" aria-label="Üst hücre">▲</button>
+            <button type="button" class="dpad-btn" data-dpad="play" aria-label="Seçili hücreyi çal ve oku">● Oku</button>
+            <button type="button" class="dpad-btn" data-dpad="down" aria-label="Alt hücre">▼</button>
+            <button type="button" class="dpad-btn" data-dpad="right" aria-label="Sağ hücre">▶</button>
+          </div>
+
+          <div style="margin-top:12px;" id="cellInspectorBox" aria-live="polite">
+            <strong id="cellCoordLabel" style="display:block; font-size:0.92rem;">Satır 1, Sütun 1 (Sol Üst)</strong>
+            <div class="inspector-grid">
+              <div class="inspector-cell"><span>Renk &amp; Sınıf</span><b id="cellClassVal">—</b></div>
+              <div class="inspector-cell"><span>Frekans / Nota</span><b id="cellFreqVal">—</b></div>
+              <div class="inspector-cell"><span>Parlaklık (L)</span><b id="cellLumVal">—</b></div>
+              <div class="inspector-cell"><span>Doygunluk (S)</span><b id="cellSatVal">—</b></div>
+              <div class="inspector-cell"><span>Stereo Sahne</span><b id="cellPanVal">—</b></div>
+              <div class="inspector-cell"><span>Doku Kodu</span><b id="cellTexVal">—</b></div>
+            </div>
+            <p class="status-banner" id="cellSpeechPreview">Görsel analiz edildiğinde her hücrenin uzamsal ses ve doku karşılığı burada listelenir.</p>
+          </div>
+        </article>
+
+        <article class="glass-card" id="soundToVisualSection" aria-labelledby="svSectionTitle" hidden>
+          <header class="card-header">
+            <div class="card-title-group">
+              <h2 id="svSectionTitle">Ses → Görsel Dönüşüm (2048 Hann FFT)</h2>
+              <p>Ses enerjisini sütun yüksekliğine, spektral merkezi ise renk ve tarama dokusuna dönüştürür.</p>
+            </div>
+          </header>
+
+          <div class="field" style="margin-bottom:8px;">
+            <label for="svPresetSelect">Kalibrasyon veya Ses Kaynağı</label>
+            <select id="svPresetSelect" aria-label="Doğrulama ses sinyali seçimi">
+              <option value="S5">S5: 440 + 1760 Hz Çift Harmonik</option>
+              <option value="MELODY">S6: Kademeli Arpej &amp; Sessizlik</option>
+              <option value="S1">S1: Tam Sessizlik (-60 dBFS)</option>
+              <option value="S2">S2: 440 Hz Düşük Genlik (-24 dBFS)</option>
+              <option value="S3">S3: 440 Hz Yüksek Genlik (-6 dBFS)</option>
+              <option value="S4">S4: 1760 Hz Yüksek Frekans (-6 dBFS)</option>
+            </select>
+          </div>
+
+          <div class="action-row" style="margin-top:0;">
+            <button class="button primary grow" id="runSvBtn" type="button">∿ FFT Çözümle</button>
+            <button class="button grow" id="playSvBtn" type="button">▶ Sinyali Dinle</button>
+            <button class="button soft grow" id="useStudioWavBtn" type="button">♫ Aktif Besteyi Çözümle</button>
+            <label class="button grow" style="cursor:pointer; margin:0;">📂 WAV Yükle<input type="file" id="wavInput" accept=".wav,audio/wav" hidden></label>
+          </div>
+
+          <canvas id="svCanvas" width="780" height="220" tabindex="0" aria-label="Sesten görsele zaman, spektral merkez ve doku kodlu enerji grafiği."></canvas>
+
+          <div class="kpi-grid-v4" style="margin-top:10px;">
+            <div class="kpi-box-v4"><small>Analiz Penceresi</small><strong id="svFramesMetric">42 pencere</strong></div>
+            <div class="kpi-box-v4"><small>Ort. RMS Enerji</small><strong id="svRmsMetric">-9,12 dBFS</strong></div>
+            <div class="kpi-box-v4"><small>Spektral Merkez C(m)</small><strong id="svCentroidMetric">1109,7 Hz</strong></div>
+            <div class="kpi-box-v4"><small>HSL Ton &amp; Doku</small><strong id="svHueMetric">215,8° · Çapraz</strong></div>
+          </div>
+
+          <p class="status-banner" id="svSummary" role="status">Pencere seçmek için grafik üzerinde parmağınızı gezdirin.</p>
+        </article>
+      </section>
+
+      <!-- =====================================================================
+           TAB 3: TÜRKİYE KULLANIM & AKUSTİK İSTATİSTİK LAB (LAB)
+           ===================================================================== -->
+      <section class="app-view" id="view-lab" role="tabpanel" aria-labelledby="tabbtn-lab" hidden>
+
+        <!-- NEW: LIVE TURKEY & PLAYER USAGE STATISTICS CARD -->
+        <article class="glass-card" id="turkeyStatsSection" aria-labelledby="turkeyStatsTitle">
+          <header class="card-header">
+            <div class="card-title-group">
+              <h2 id="turkeyStatsTitle">Canlı Kullanıcı &amp; Türkiye İstatistikleri</h2>
+              <p>Kaç kişinin uygulamayı kullandığını, beste dinlediğini ve Türkiye il dağılımını gerçek zamanlı izleyin.</p>
+            </div>
+            <span class="chip-tag" id="cloudLiveBadge">Canlı Sayaç</span>
+          </header>
+
+          <div id="turkeyAuthPrompt" class="account-sheet-card">
+            <div style="flex:1; min-width:0;">
+              <strong style="display:block; font-size:0.83rem;">Türkiye İstatistiklerini Canlı Görüntüle</strong>
+              <small style="display:block; font-size:0.72rem; color:var(--muted);">Canlı kullanıcı, oynama ve il dağılımı verilerine katılmak için Google hesabınızla giriş yapın.</small>
+            </div>
+            <button type="button" class="button primary" id="labSignInBtn" style="min-height:40px;">Google ile Giriş</button>
+          </div>
+
+          <div class="kpi-grid-v4">
+            <div class="kpi-box-v4"><small>Kullanan Kişi (Hesap)</small><strong id="liveTotalUsersVal">—</strong></div>
+            <div class="kpi-box-v4"><small>Oynayan &amp; Toplam Dinleme</small><strong id="liveActivePlayersVal">—</strong></div>
+            <div class="kpi-box-v4"><small>Taranan Günlük Resim</small><strong id="liveTotalScansVal">—</strong></div>
+            <div class="kpi-box-v4"><small>Türkiye Kullanım Oranı</small><strong id="liveTrRatioVal">—</strong></div>
+          </div>
+
+          <div id="trCityBarsWrap" style="margin-top:12px;">
+            <span class="sheet-label">TÜRKİYE İL BAZLI KATILIM DAĞILIMI</span>
+            <div class="tr-city-bars" id="trCityBars">
+              <p class="status-banner" style="margin:0;">Google ile giriş yaptığınızda Türkiye il dağılımı burada canlı listelenir.</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- QUANTITATIVE ACOUSTIC IMAGE STATISTICS -->
+        <article class="glass-card" id="statsLabSection" aria-labelledby="statsLabTitle">
+          <header class="card-header">
+            <div class="card-title-group">
+              <h2 id="statsLabTitle">Görselin Akustik İstatistik Analizi</h2>
+              <p>Shannon bilgi entropisi, uzamsal stereo sahne dengesi ve olay sınıfı dağılımı.</p>
+            </div>
+          </header>
+
+          <div class="action-row" style="margin-top:0; margin-bottom:12px;">
+            <button class="button primary grow" id="speakFullStatsBtn" type="button">🔊 Raporu Seslendir</button>
+            <button class="button grow" id="exportStatsCsvBtn" type="button">↓ İstatistik .CSV</button>
+          </div>
+
+          <div class="kpi-grid-v4">
+            <div class="kpi-box-v4"><small>Parlaklık (μ ± σ / IQR)</small><strong id="statLumMeanSD">—</strong></div>
+            <div class="kpi-box-v4"><small>Shannon Entropi (H)</small><strong id="statEntropyVal">—</strong></div>
+            <div class="kpi-box-v4"><small>Stereo Sahne (Sol/Orta/Sağ)</small><strong id="statStereoBalance">—</strong></div>
+            <div class="kpi-box-v4"><small>Erişilebilir Kontrast</small><strong id="statWcagContrast">—</strong></div>
+          </div>
+
+          <canvas id="statDistCanvas" width="520" height="220" aria-label="Akustik olay sınıflarının frekans ve yüzdelik dağılım grafiği"></canvas>
+
+          <div class="stat-table-wrap">
+            <table class="stat-table-v4" aria-label="Akustik olay sınıfları istatistik tablosu">
+              <thead>
+                <tr><th>Olay Sınıfı</th><th>Adet</th><th>Oran</th><th>Ort. Frekans</th></tr>
+              </thead>
+              <tbody id="statTableBody">
+                <tr><td>Renk Notası</td><td>0</td><td>%0,0</td><td>—</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <!-- BLINDFOLDED SPATIAL AUDIO SELF-TEST -->
+        <article class="glass-card" aria-labelledby="blindTestTitle">
+          <header class="card-header">
+            <div class="card-title-group">
+              <h2 id="blindTestTitle">Gözü Kapalı Uzamsal Ses Öz-Testi</h2>
+              <p>Hedef sesi dinleyip geldiği stereo yönü seçin; Wilson %95 güven aralığı canlı hesaplanır.</p>
+            </div>
+          </header>
+
+          <div class="action-row" style="margin-top:0;">
+            <button class="button primary grow" type="button" id="blindTrialPlayBtn">▶ Yeni Hedef Ses Çal</button>
+            <button class="button" type="button" id="blindTrialExportBtn">↓ CSV</button>
+            <button class="button" type="button" id="blindTrialResetBtn">Sıfırla</button>
+          </div>
+
+          <div class="blind-answer-grid" role="group" aria-label="Algılanan ses yönü yanıt düğmeleri">
+            <button class="blind-dir-btn" type="button" data-blind-ans="Sol" id="ansLeftBtn">◄ Sol</button>
+            <button class="blind-dir-btn" type="button" data-blind-ans="Orta" id="ansCenterBtn">● Orta</button>
+            <button class="blind-dir-btn" type="button" data-blind-ans="Sağ" id="ansRightBtn">Sağ ►</button>
+          </div>
+
+          <p class="status-banner" id="blindTrialStats" aria-live="polite">
+            Başlamak için "Yeni Hedef Ses Çal" düğmesine dokunun (Şans düzeyi: %33,3).
+          </p>
+        </article>
+
+        <!-- 256 GRAYSCALE DETERMINISTIC BOUNDARY VERIFIER -->
+        <article class="glass-card" aria-labelledby="grayVerifyTitle">
+          <header class="card-header">
+            <div class="card-title-group">
+              <h2 id="grayVerifyTitle">256 Gri Düzey Sınır Doğrulayıcı</h2>
+              <p>Kayan noktalı <code>g=225</code> sapmasını tamsayı düzeltmesiyle sınayın.</p>
+            </div>
+          </header>
+
+          <div class="control-box">
+            <label for="grayTestSlider">
+              <span>Gri Düzey (RGB: <span id="grayRgbLabel">225, 225, 225</span>)</span>
+              <output id="grayTestVal">225</output>
+            </label>
+            <input id="grayTestSlider" type="range" min="0" max="255" step="1" value="225">
+          </div>
+
+          <div class="action-row">
+            <button class="button soft grow" type="button" id="jumpGray225Btn">Kritik Eşik g=225</button>
+            <button class="button grow" type="button" id="jumpGray64Btn">Eşik g=64</button>
+            <button class="button grow" type="button" id="playGrayToneBtn">♪ Sesi Dinle</button>
+          </div>
+
+          <div class="status-banner" id="grayCompareReadout"></div>
+        </article>
+      </section>
+
+      <!-- =====================================================================
+           TAB 4: PAYLAŞIM & KİŞİSEL BULUT HAFIZAM (SHARE & CLOUD MEMORY)
+           ===================================================================== -->
+      <section class="app-view" id="view-share" role="tabpanel" aria-labelledby="tabbtn-share" hidden>
+
+        <!-- PERSONAL CLOUD PHOTO & COMPOSITION MEMORY -->
+        <article class="glass-card" id="archivePanel" aria-labelledby="archiveTitle">
+          <header class="card-header">
+            <div class="card-title-group">
+              <h2 id="archiveTitle">Kişisel Bulut Hafızam</h2>
+              <p>Çektiğiniz günlük fotoğraflar ve sararmış anılar kendi Google hesabınızda güvenle saklanır.</p>
+            </div>
+            <span class="chip-tag" id="archiveAccountBadge">Hesap Bekleniyor</span>
+          </header>
+          <div class="archive-list" id="archiveList">
+            <p class="status-banner" id="archiveEmpty">Kayıtlı resimlerinizi görmek veya yeni resim kaydetmek için Google hesabınızla giriş yapın.</p>
+          </div>
+        </article>
+
+        <article class="glass-card" id="shareStep" aria-labelledby="shareTitle">
+          <header class="card-header">
+            <div class="card-title-group">
+              <h2 id="shareTitle">Buluta Kaydet &amp; Sosyal Ağlarda Paylaş</h2>
+              <p>8 platform için alternatif metinli ve şeffaflık etiketli gönderi hazırlayın.</p>
+            </div>
+          </header>
+
+          <div class="score-banner" aria-label="Erişilebilirlik puanı">
+            <div class="score-ring" id="scoreRing" style="--score-pct: 55;">
+              <div class="score-ring-inner"><span id="scoreValue">55</span></div>
+            </div>
+            <div style="flex:1; min-width:0;">
+              <strong style="display:block; font-size:0.84rem;">Erişilebilirlik Hazırlık Puanı</strong>
+              <div class="mini-progress-track" style="height:7px; margin-top:6px; background:rgba(148,163,184,0.22);" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="55" id="scoreMeter">
+                <span id="scoreBar" class="mini-progress-fill" style="width:55%;"></span>
+              </div>
+              <small style="display:block; margin-top:4px; font-size:0.69rem; color:var(--muted);">Betimleme (≥30 kr), başlık ve hak onayı ile 100 puana ulaşır.</small>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="workTitle">Resim / Anı Başlığı</label>
+            <input id="workTitle" type="text" maxlength="100" placeholder="Örneğin: Dedemin Sararmış Fotoğrafı veya Sabah Kahvesi">
+          </div>
+
+          <div class="field">
+            <label for="postText"><span>Notunuz / Gönderi Metni</span><small id="textCount">0 / 500</small></label>
+            <textarea id="postText" rows="3" maxlength="500" placeholder="Bu görselin renklerini DUYU SENSE ile müziğe dönüştürdüm…"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="altText">Düzenlenebilir Görsel Betimlemesi (Alt-Text)</label>
+            <textarea id="altText" rows="3" maxlength="500" placeholder="Görselde ne olduğunu kısa ve nesnel biçimde anlatın."></textarea>
+            <small>Otomatik renk-parlaklık taslağını kişi, nesne ve mekân bilgisiyle zenginleştirin.</small>
+          </div>
+
+          <label class="check-line">
+            <input id="publicShareCheck" type="checkbox">
+            <span>Bu çalışmayı <strong>Keşfet</strong> topluluk akışında diğer kullanıcılarla da paylaş (kapatırsanız yalnızca özel hafızanızda kalır).</span>
+          </label>
+          <label class="check-line">
+            <input id="transparencyLabel" type="checkbox" checked>
+            <span>Gönderiye “DUYU SENSE ile açıklanabilir renk–ses dönüşümü uygulanmıştır” şeffaflık etiketini ekle.</span>
+          </label>
+          <label class="check-line">
+            <input id="rightsConsent" type="checkbox" checked>
+            <span>Bu görseli kullanma ve paylaşma hakkım bulunduğunu onaylıyorum.</span>
+          </label>
+
+          <div class="action-row">
+            <button class="button primary grow" id="saveArchive" type="button" disabled>☁️ Bulut Hafızama Kaydet</button>
+            <button class="button soft grow" id="shareSosyalAg" type="button" disabled>↗ Paylaşım Menüsü</button>
+          </div>
+
+          <span class="sheet-label" style="margin-top:14px;">HEDEF PLATFORM ŞABLONU</span>
+          <div id="platformSelector" class="platform-scroller" role="group" aria-label="Hedef sosyal medya platformu seçimi">
+            <button type="button" class="plat-chip primary" data-plat="Instagram">Instagram</button>
+            <button type="button" class="plat-chip" data-plat="TikTok">TikTok</button>
+            <button type="button" class="plat-chip" data-plat="YouTube">YouTube</button>
+            <button type="button" class="plat-chip" data-plat="X">X</button>
+            <button type="button" class="plat-chip" data-plat="LinkedIn">LinkedIn</button>
+            <button type="button" class="plat-chip" data-plat="Facebook">Facebook</button>
+            <button type="button" class="plat-chip" data-plat="WhatsApp">WhatsApp</button>
+            <button type="button" class="plat-chip" data-plat="Web">Web / Blog</button>
+          </div>
+
+          <div class="share-preview-box" aria-live="polite">
+            <strong>Canlı Gönderi Önizlemesi</strong>
+            <p id="sharePreviewText" class="selectable-text">Görsel seçildiğinde paylaşım metni burada hazırlanır.</p>
+          </div>
+
+          <div class="action-row">
+            <button class="button grow" id="readComposer" type="button">🔊 Metni Oku</button>
+            <button class="button grow" id="copyCaption" type="button">⧉ Kopyala</button>
+            <button class="button grow" id="openSosyalAg" type="button">Şablon Kopyala</button>
+          </div>
+
+          <p class="status-banner" id="shareStatus">Bulut kaydı kendi Google hesabınıza yapılır; sosyal ağ paylaşımında son onayı siz verirsiniz.</p>
+        </article>
+      </section>
+
+      <!-- =====================================================================
+           TAB 5: ERİŞİLEBİLİR TOPLULUK KEŞFET AKIŞI (FEED)
+           ===================================================================== -->
+      <section class="app-view" id="view-feed" role="tabpanel" aria-labelledby="tabbtn-feed" hidden>
+
+        <label class="search-bar" id="searchBox">
+          <span aria-hidden="true">⌕</span>
+          <span class="sr-only">Gönderilerde ara</span>
+          <input id="searchInput" type="search" placeholder="Şehir, kategori, sanatçı veya betimleme ara…" autocomplete="off">
+        </label>
+
+        <div class="trend-pills" role="group" aria-label="Gündem etiket filtreleri">
+          <button type="button" class="trend-pill" data-trend-filter="">Tümü</button>
+          <button type="button" class="trend-pill" data-trend-filter="günlük">📷 Günlük Hayat</button>
+          <button type="button" class="trend-pill" data-trend-filter="sararmış">🖼️ Eski Fotoğraflar</button>
+          <button type="button" class="trend-pill" data-trend-filter="mural">#RenkleriDinle</button>
+          <button type="button" class="trend-pill" data-trend-filter="istanbul">#İstanbul</button>
+        </div>
+
+        <!-- LIVE COMMUNITY CLOUD SUBMISSIONS -->
+        <div id="cloudPublicFeed" style="display:grid; gap:14px;"></div>
+
+        <!-- CURATED SHOWCASE EXAMPLES -->
+        <div id="postList" style="display:grid; gap:14px;">
+          <article class="post-card is-active" id="post-1" tabindex="0" data-post data-author="Elif Kaya elifinkadrajı mural" data-description="Bir okul atölyesinin duvarında öğrencilerin hazırladığı mor, turuncu ve turkuaz dalgaların iç içe geçtiği canlı bir mural bulunuyor." data-colors="Mor|#7c3aed|261.63;Turuncu|#f97316|329.63;Turkuaz|#06b6d4|392">
+            <header class="post-head">
+              <span class="avatar purple" aria-hidden="true">EK</span>
+              <div class="post-person"><strong>Elif Kaya</strong><span>İstanbul · Okul Atölyesi</span></div>
+              <span class="access-tag">✓ Betimlemeli</span>
+            </header>
+            <p class="post-copy">Atölyemizin duvarını birlikte renklendirdik. Her renk başka bir ritim, her ritim başka bir hikâye. #RenkleriDinle</p>
+            <figure class="art" role="img" aria-label="Mor, turuncu ve turkuaz katmanlardan oluşan soyut okul duvar resmi.">
+              <svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+                <defs><linearGradient id="muralBg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#362073"/><stop offset="1" stop-color="#7c3aed"/></linearGradient><filter id="soft"><feGaussianBlur stdDeviation="12"/></filter></defs>
+                <rect width="800" height="500" fill="url(#muralBg)"/>
+                <circle cx="664" cy="108" r="132" fill="#fb923c" opacity=".94"/>
+                <path d="M-40 354C114 214 224 469 390 314S666 168 850 300V545H-40Z" fill="#0db8c5"/>
+                <path d="M-30 414C170 266 282 516 458 376S683 298 846 366V520H-30Z" fill="#ffbf3f" opacity=".9"/>
+                <circle cx="152" cy="128" r="57" fill="#ef6c9b"/><circle cx="266" cy="177" r="25" fill="#fff" opacity=".76"/><circle cx="536" cy="107" r="38" fill="#5eead4"/>
+                <g fill="#fff" opacity=".18" filter="url(#soft)"><circle cx="70" cy="60" r="45"/><circle cx="425" cy="190" r="54"/></g>
+              </svg>
+              <figcaption>3 Renk Akoru · Do4–Mi4–Sol4</figcaption>
+            </figure>
+            <section class="ai-box" aria-label="Görsel betimlemesi">
+              <div class="ai-title"><strong>✦ DUYU Betimlemesi</strong><small>Doğrulandı</small></div>
+              <p>Bir okul atölyesinin duvarında öğrencilerin hazırladığı; mor, turuncu ve turkuaz dalgaların iç içe geçtiği canlı bir mural bulunuyor.</p>
+              <div class="ai-actions">
+                <button class="mini-button" type="button" data-speak>🔊 Betimlemeyi Oku</button>
+                <button class="mini-button" type="button" data-pix>♫ DUYU SENSE Dinle</button>
+              </div>
+            </section>
+            <footer class="post-actions">
+              <button class="action-button" type="button" data-like aria-pressed="false"><span aria-hidden="true">♡</span><span data-count>284</span></button>
+              <button class="action-button" type="button"><span aria-hidden="true">◯</span>Örnek</button>
+              <button class="action-button" type="button" data-share><span aria-hidden="true">↗</span>Paylaş</button>
+            </footer>
+          </article>
+
+          <article class="post-card" id="post-2" tabindex="0" data-post data-author="Başakşehir Gençlik gencliklab günlük" data-description="Yeşil ağaçların arasından geçen geniş park yolunda sarı bir kılavuz çizgi ve dinlenme bankları yer alıyor." data-colors="Yeşil|#16a34a|293.66;Sarı|#facc15|369.99;Mavi|#0ea5e9|440">
+            <header class="post-head">
+              <span class="avatar cyan" aria-hidden="true">BG</span>
+              <div class="post-person"><strong>Başakşehir Gençlik</strong><span>İstanbul · Günlük Hayat</span></div>
+              <span class="access-tag">✓ Betimlemeli</span>
+            </header>
+            <p class="post-copy">Mahalle parkındaki erişilebilir kılavuz rotayı bugün fotoğraflayıp sese dönüştürdük.</p>
+            <figure class="art" role="img" aria-label="Ağaçların arasından geçen, sarı yön çizgili erişilebilir park rotası.">
+              <svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+                <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#79d3ef"/><stop offset="1" stop-color="#e4f6de"/></linearGradient><linearGradient id="path" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e8e0cd"/><stop offset="1" stop-color="#9ba9a4"/></linearGradient></defs>
+                <rect width="800" height="500" fill="url(#sky)"/>
+                <path d="M0 270C160 205 240 258 390 218S630 188 800 250V500H0Z" fill="#39965a"/>
+                <path d="M294 500C322 397 344 318 392 246C434 314 492 396 556 500Z" fill="url(#path)"/>
+                <path d="M398 267C408 340 432 420 458 500" fill="none" stroke="#facc15" stroke-width="22" stroke-linecap="round"/>
+                <g fill="#126339"><circle cx="93" cy="205" r="88"/><circle cx="205" cy="171" r="74"/><circle cx="673" cy="185" r="94"/><circle cx="760" cy="231" r="71"/></g>
+                <g fill="#6b4e36"><rect x="75" y="203" width="18" height="112"/><rect x="659" y="190" width="20" height="130"/></g>
+              </svg>
+              <figcaption>3 Renk Akoru · Re4–Fa#4–La4</figcaption>
+            </figure>
+            <section class="ai-box" aria-label="Görsel betimlemesi">
+              <div class="ai-title"><strong>✦ DUYU Betimlemesi</strong><small>Doğrulandı</small></div>
+              <p>Yeşil ağaçların arasından geçen geniş park yolunda sarı bir kılavuz çizgi ve dinlenme bankları yer alıyor.</p>
+              <div class="ai-actions">
+                <button class="mini-button" type="button" data-speak>🔊 Betimlemeyi Oku</button>
+                <button class="mini-button" type="button" data-pix>♫ DUYU SENSE Dinle</button>
+              </div>
+            </section>
+            <footer class="post-actions">
+              <button class="action-button" type="button" data-like aria-pressed="false"><span aria-hidden="true">♡</span><span data-count>196</span></button>
+              <button class="action-button" type="button"><span aria-hidden="true">◯</span>Örnek</button>
+              <button class="action-button" type="button" data-share><span aria-hidden="true">↗</span>Paylaş</button>
+            </footer>
+          </article>
+
+          <article class="post-card" id="post-3" tabindex="0" data-post data-author="Mert Yalçın merty istanbul sararmış" data-description="Turuncu ve pembe gün batımının önünde minareler ve kubbelerden oluşan İstanbul silüeti, koyu mavi suya yansıyor." data-colors="Mercan|#fb7185|246.94;Altın|#f59e0b|311.13;Lacivert|#172554|415.3">
+            <header class="post-head">
+              <span class="avatar orange" aria-hidden="true">MY</span>
+              <div class="post-person"><strong>Mert Yalçın</strong><span>İstanbul · Albüm Anısı</span></div>
+              <span class="access-tag">✓ Betimlemeli</span>
+            </header>
+            <p class="post-copy">Aile albümündeki sararmış İstanbul gün batımı fotoğrafını canlandırıp sesli anı olarak bulut hafızama ekledim.</p>
+            <figure class="art" role="img" aria-label="Turuncu gün batımı önünde İstanbul silüeti ve koyu lacivert su.">
+              <svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+                <defs><linearGradient id="sunset" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fb7185"/><stop offset=".56" stop-color="#f59e0b"/><stop offset="1" stop-color="#f4c777"/></linearGradient></defs>
+                <rect width="800" height="500" fill="url(#sunset)"/>
+                <circle cx="624" cy="142" r="82" fill="#fff4b8" opacity=".86"/>
+                <path d="M0 339H76V302H99V339H170V275H191V218H203V275H223V339H296V295C296 252 349 252 349 295V339H388V269H402V202H413V269H430V339H495V305H522V339H581V272H601V219H614V272H634V339H800V500H0Z" fill="#172554"/>
+                <path d="M0 369C125 352 190 388 315 371S540 346 800 382V500H0Z" fill="#0f1a44"/>
+              </svg>
+              <figcaption>3 Renk Akoru · Si3–Re#4–Sol#4</figcaption>
+            </figure>
+            <section class="ai-box" aria-label="Görsel betimlemesi">
+              <div class="ai-title"><strong>✦ DUYU Betimlemesi</strong><small>Doğrulandı</small></div>
+              <p>Turuncu ve pembe gün batımının önünde minareler ve kubbelerden oluşan İstanbul silüeti, koyu mavi suya yansıyor.</p>
+              <div class="ai-actions">
+                <button class="mini-button" type="button" data-speak>🔊 Betimlemeyi Oku</button>
+                <button class="mini-button" type="button" data-pix>♫ DUYU SENSE Dinle</button>
+              </div>
+            </section>
+            <footer class="post-actions">
+              <button class="action-button" type="button" data-like aria-pressed="false"><span aria-hidden="true">♡</span><span data-count>412</span></button>
+              <button class="action-button" type="button"><span aria-hidden="true">◯</span>Örnek</button>
+              <button class="action-button" type="button" data-share><span aria-hidden="true">↗</span>Paylaş</button>
+            </footer>
+          </article>
+        </div>
+
+        <div class="glass-card" id="emptyState" hidden role="status" style="text-align:center;">
+          Aramanızla eşleşen bir gönderi bulunamadı.
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- FLOATING GLASS MINI-PLAYER -->
+  <aside class="mini-player" id="miniPlayer" hidden aria-label="Çalan beste mini oynatıcısı">
+    <div class="mini-eq" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <div class="mini-player-info">
+      <strong id="miniPlayerTitle">DUYU SENSE Beste Çalıyor…</strong>
+      <div class="mini-progress-track">
+        <span class="mini-progress-fill" id="miniProgressFill"></span>
+      </div>
+    </div>
+    <button type="button" class="mini-stop-btn" id="miniStopBtn">■ Durdur</button>
+  </aside>
+
+  <!-- 5-TAB NATIVE GLASS BOTTOM NAVIGATION -->
+  <nav class="bottom-tabbar" aria-label="Ana uygulama sekmeleri">
+    <div class="tabbar-inner" role="tablist">
+      <button type="button" class="tab-btn is-active" id="tabbtn-studio" role="tab" aria-selected="true" aria-controls="view-studio" data-tab="studio">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+        </svg>
+        <span>Stüdyo</span>
+      </button>
+
+      <button type="button" class="tab-btn" id="tabbtn-explore" role="tab" aria-selected="false" aria-controls="view-explore" data-tab="explore">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/>
+        </svg>
+        <span>Izgara &amp; FFT</span>
+      </button>
+
+      <button type="button" class="tab-btn" id="tabbtn-lab" role="tab" aria-selected="false" aria-controls="view-lab" data-tab="lab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-9"/>
+        </svg>
+        <span>İstatistik</span>
+      </button>
+
+      <button type="button" class="tab-btn" id="tabbtn-share" role="tab" aria-selected="false" aria-controls="view-share" data-tab="share">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+        </svg>
+        <span>Hafızam</span>
+      </button>
+
+      <button type="button" class="tab-btn" id="tabbtn-feed" role="tab" aria-selected="false" aria-controls="view-feed" data-tab="feed">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+        </svg>
+        <span>Keşfet</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- NATIVE SHARE PREVIEW DIALOG -->
+  <dialog id="previewDialog" aria-labelledby="dialogTitle">
+    <div class="dialog-body">
+      <header class="dialog-head">
+        <div>
+          <h2 id="dialogTitle">Paylaşım Önizlemesi</h2>
+          <p style="margin:4px 0 0; font-size:0.75rem; color:var(--muted);">Paylaşım menüsüne göndermeden önce erişilebilir metni kontrol edin.</p>
+        </div>
+        <button class="icon-button" id="closeDialog" type="button" aria-label="Önizlemeyi kapat">✕</button>
+      </header>
+      <img id="dialogImage" alt="Paylaşılacak dönüştürülmüş görsel" style="display:block;width:100%;max-height:300px;object-fit:contain;border-radius:14px;background:#0a0d13;">
+      <p id="dialogCaption" class="selectable-text" style="white-space:pre-wrap;font-size:0.77rem;margin:12px 0;padding:10px;border-radius:12px;background:var(--soft);"></p>
+      <div class="action-row">
+        <button class="button grow" id="cancelShare" type="button">Vazgeç</button>
+        <button class="button primary grow" id="confirmSystemShare" type="button">↗ Paylaşım Menüsünü Aç</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <div class="sr-only" id="liveRegion" aria-live="assertive"></div>
+
+  <script src="capacitor-bridge.js"></script>
+  <script src="firebase-cloud.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "appId": "com.holodvision.duyusense",
+  "appName": "DUYU SENSE",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "backgroundColor": "#14171d",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": true,
+    "backgroundColor": "#14171d"
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "backgroundColor": "#14171d",
+    "preferredContentMode": "mobile"
+  },
+  "plugins": {
+    "StatusBar": {
+      "overlaysWebView": false,
+      "style": "DARK",
+      "backgroundColor": "#14171d"
+    }
+  }
+}

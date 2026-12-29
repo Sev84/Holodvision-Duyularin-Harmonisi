@@ -1,0 +1,199 @@
+{
+  "entities": {
+    "UserStat": {
+      "title": "Kullanıcı ve Türkiye Kullanım İstatistiği",
+      "description": "Giriş yapan her kullanıcının PII içermeyen ülke/şehir ve oynama/tarama sayaç kaydı",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Kullanıcı kimliği (request.auth.uid ile aynı)",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Görünen ad veya kısaltma",
+          "maxLength": 80
+        },
+        "countryCode": {
+          "type": "string",
+          "description": "Ülke kodu (TR veya OTHER)",
+          "maxLength": 8,
+          "pattern": "^[A-Z]{2,8}$"
+        },
+        "city": {
+          "type": "string",
+          "description": "Türkiye ili veya bölge adı",
+          "maxLength": 48
+        },
+        "playCount": {
+          "type": "number",
+          "description": "Toplam beste dinleme ve ızgara oynama sayısı"
+        },
+        "scanCount": {
+          "type": "number",
+          "description": "Toplam çekilen ve analiz edilen görsel sayısı"
+        },
+        "savedWorkCount": {
+          "type": "number",
+          "description": "Bulut hafızasına kaydedilen çalışma sayısı"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "İlk katılım zaman damgası"
+        },
+        "lastActiveAt": {
+          "type": "string",
+          "description": "Son aktif işlem zaman damgası"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "countryCode",
+        "city",
+        "playCount",
+        "scanCount",
+        "savedWorkCount",
+        "createdAt",
+        "lastActiveAt"
+      ]
+    },
+    "CloudWork": {
+      "title": "Kişisel Bulut Resim ve Beste Kaydı",
+      "description": "Kullanıcının çektiği günlük veya taranmış görselin dönüşüm, betimleme ve beste kaydı",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Eser sahibinin kullanıcı kimliği",
+          "maxLength": 128
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Eser sahibinin görünen adı",
+          "maxLength": 80
+        },
+        "city": {
+          "type": "string",
+          "description": "Kaydın oluşturulduğu il",
+          "maxLength": 48
+        },
+        "category": {
+          "type": "string",
+          "description": "Günlük çekim veya eski fotoğraf kategorisi",
+          "maxLength": 32
+        },
+        "title": {
+          "type": "string",
+          "description": "Çalışma başlığı",
+          "maxLength": 100
+        },
+        "caption": {
+          "type": "string",
+          "description": "Gönderi açıklaması",
+          "maxLength": 500
+        },
+        "altText": {
+          "type": "string",
+          "description": "Erişilebilir görsel betimlemesi",
+          "maxLength": 600
+        },
+        "imageDataUrl": {
+          "type": "string",
+          "description": "Sıkıştırılmış görsel önizleme verisi (data:image/...)",
+          "maxLength": 220000
+        },
+        "viewMode": {
+          "type": "string",
+          "description": "Görünüm modu (pixel, neon, palette, gray, original)",
+          "maxLength": 16
+        },
+        "gridSize": {
+          "type": "number",
+          "description": "Piksel boyutu (6-40)"
+        },
+        "tempo": {
+          "type": "number",
+          "description": "Beste temposu BPM (60-180)"
+        },
+        "scale": {
+          "type": "string",
+          "description": "Müzik dizisi (pentatonic, major, minor)",
+          "maxLength": 16
+        },
+        "instrument": {
+          "type": "string",
+          "description": "Enstrüman tınısı (sine, triangle, square, sawtooth)",
+          "maxLength": 16
+        },
+        "enhancedPhoto": {
+          "type": "boolean",
+          "description": "Sararma giderici ve otomatik netleştirme uygulandı mı"
+        },
+        "dominantColorsSummary": {
+          "type": "string",
+          "description": "Baskın renkler özeti",
+          "maxLength": 240
+        },
+        "entropyBits": {
+          "type": "number",
+          "description": "Shannon akustik entropi değeri"
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Topluluk Keşfet akışında görünürlük durumu"
+        },
+        "likedBy": {
+          "type": "array",
+          "description": "Beğenen kullanıcı kimlikleri listesi"
+        },
+        "likesCount": {
+          "type": "number",
+          "description": "Toplam beğeni sayısı"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Oluşturulma zaman damgası"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Güncellenme zaman damgası"
+        }
+      },
+      "required": [
+        "ownerId",
+        "ownerName",
+        "city",
+        "category",
+        "title",
+        "caption",
+        "altText",
+        "imageDataUrl",
+        "viewMode",
+        "gridSize",
+        "tempo",
+        "scale",
+        "instrument",
+        "enhancedPhoto",
+        "dominantColorsSummary",
+        "entropyBits",
+        "isPublic",
+        "likedBy",
+        "likesCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/userStats/{userId}": {
+      "schema": "UserStat",
+      "description": "Kullanıcı bazlı PII içermeyen oynama, görsel tarama ve Türkiye şehir istatistikleri"
+    },
+    "/works/{workId}": {
+      "schema": "CloudWork",
+      "description": "Kullanıcının kişisel bulut resim-beste hafızası ve isteğe bağlı herkese açık topluluk paylaşımları"
+    }
+  }
+}

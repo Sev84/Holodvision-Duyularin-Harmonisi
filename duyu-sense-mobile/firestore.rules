@@ -1,0 +1,176 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// 1. Collection userStats/{userId} (ID: Firebase Auth UID, PII-free) ->
+//    fields: uid: string (required, immutable, == userId, size 1..128),
+//            displayName: string (required, size 1..80),
+//            countryCode: string (required, 'TR' or 'OTHER'),
+//            city: string (required, size 1..48),
+//            playCount: int (required, 0..1000000; <= 50 on create),
+//            scanCount: int (required, 0..1000000; <= 50 on create),
+//            savedWorkCount: int (required, 0..100000; <= 50 on create),
+//            createdAt: timestamp (required, immutable),
+//            lastActiveAt: timestamp (required)
+// 2. Collection works/{workId} (ID: auto-generated) ->
+//    fields: ownerId: string (required, immutable, == request.auth.uid on create, size 1..128),
+//            ownerName: string (required, size 1..80),
+//            city: string (required, size 1..48),
+//            category: string (required, size 1..32),
+//            title: string (required, size 1..100),
+//            caption: string (required, size 0..500),
+//            altText: string (required, size 1..600),
+//            imageDataUrl: string (required, data:image/* URI, size 20..220000),
+//            viewMode: string (required, in ['pixel','neon','palette','gray','original']),
+//            gridSize: int (required, 6..40),
+//            tempo: int (required, 60..180),
+//            scale: string (required, in ['pentatonic','major','minor']),
+//            instrument: string (required, in ['sine','triangle','square','sawtooth']),
+//            enhancedPhoto: bool (required),
+//            dominantColorsSummary: string (required, size 0..240),
+//            entropyBits: number (required, 0..16),
+//            isPublic: bool (required),
+//            likedBy: list (required, unique UIDs, size <= 500, [] on create),
+//            likesCount: int (required, 0..500, == likedBy.size(), 0 on create),
+//            createdAt: timestamp (required, immutable),
+//            updatedAt: timestamp (required)
+//
+// Access Matrix:
+// - userStats/{userId} -> get/list: any signed-in user (PII-free Türkiye & usage telemetry);
+//   create: owner (userId == request.auth.uid, uid == userId);
+//   update: owner (uid & createdAt immutable); delete: owner.
+// - works/{workId} -> get/list: signed-in owner (ownerId == request.auth.uid) OR signed-in user when isPublic == true;
+//   create: signed-in user (ownerId == request.auth.uid, likedBy == [], likesCount == 0);
+//   update: owner (ownerId, createdAt, likedBy, likesCount immutable) OR signed-in non-owner peer on public work (atomic .toSet() +/-1 toggle on likedBy & likesCount only);
+//   delete: owner (ownerId == request.auth.uid).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidUserStat(data) {
+      let fields = [
+        'uid', 'displayName', 'countryCode', 'city',
+        'playCount', 'scanCount', 'savedWorkCount',
+        'createdAt', 'lastActiveAt'
+      ];
+      return hasRequiredFields(fields)
+        && hasOnlyAllowedFields(fields)
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.countryCode is string && data.countryCode in ['TR', 'OTHER']
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 48
+        && data.playCount is int && data.playCount >= 0 && data.playCount <= 1000000
+        && data.scanCount is int && data.scanCount >= 0 && data.scanCount <= 1000000
+        && data.savedWorkCount is int && data.savedWorkCount >= 0 && data.savedWorkCount <= 100000
+        && data.createdAt is timestamp
+        && data.lastActiveAt is timestamp;
+    }
+
+    function isValidWork(data) {
+      let fields = [
+        'ownerId', 'ownerName', 'city', 'category', 'title', 'caption', 'altText',
+        'imageDataUrl', 'viewMode', 'gridSize', 'tempo', 'scale', 'instrument',
+        'enhancedPhoto', 'dominantColorsSummary', 'entropyBits', 'isPublic',
+        'likedBy', 'likesCount', 'createdAt', 'updatedAt'
+      ];
+      return hasRequiredFields(fields)
+        && hasOnlyAllowedFields(fields)
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 48
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 32
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.caption is string && data.caption.size() <= 500
+        && data.altText is string && data.altText.size() >= 1 && data.altText.size() <= 600
+        && data.imageDataUrl is string && data.imageDataUrl.size() >= 20 && data.imageDataUrl.size() <= 220000
+        && data.imageDataUrl.matches("^data:image/.*")
+        && data.viewMode is string && data.viewMode in ['pixel', 'neon', 'palette', 'gray', 'original']
+        && data.gridSize is int && data.gridSize >= 6 && data.gridSize <= 40
+        && data.tempo is int && data.tempo >= 60 && data.tempo <= 180
+        && data.scale is string && data.scale in ['pentatonic', 'major', 'minor']
+        && data.instrument is string && data.instrument in ['sine', 'triangle', 'square', 'sawtooth']
+        && data.enhancedPhoto is bool
+        && data.dominantColorsSummary is string && data.dominantColorsSummary.size() <= 240
+        && data.entropyBits is number && data.entropyBits >= 0 && data.entropyBits <= 16
+        && data.isPublic is bool
+        && data.likedBy is list && data.likedBy.size() <= 500
+        && data.likedBy.size() == data.likedBy.toSet().size()
+        && data.likesCount is int && data.likesCount >= 0 && data.likesCount <= 500
+        && data.likesCount == data.likedBy.size()
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPeerLikeToggle() {
+      let addLike = !(request.auth.uid in resource.data.likedBy)
+        && request.resource.data.likedBy.size() == resource.data.likedBy.size() + 1
+        && request.resource.data.likedBy.size() == request.resource.data.likedBy.toSet().size()
+        && request.resource.data.likedBy.toSet() == resource.data.likedBy.toSet().union([request.auth.uid].toSet())
+        && request.resource.data.likesCount == resource.data.likesCount + 1;
+      let removeLike = (request.auth.uid in resource.data.likedBy)
+        && request.resource.data.likedBy.size() == resource.data.likedBy.size() - 1
+        && request.resource.data.likedBy.size() == request.resource.data.likedBy.toSet().size()
+        && request.resource.data.likedBy.toSet() == resource.data.likedBy.toSet().difference([request.auth.uid].toSet())
+        && request.resource.data.likesCount >= 0
+        && request.resource.data.likesCount == resource.data.likesCount - 1;
+      return addLike || removeLike;
+    }
+
+    match /userStats/{userId} {
+      allow get, list: if isAuthenticated();
+      allow create: if isOwner(userId)
+        && isValidUserStat(request.resource.data)
+        && request.resource.data.uid == userId
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.playCount <= 50
+        && request.resource.data.scanCount <= 50
+        && request.resource.data.savedWorkCount <= 50;
+      allow update: if isOwner(userId)
+        && isValidUserStat(request.resource.data)
+        && areImmutableFieldsUnchanged(['uid', 'createdAt']);
+      allow delete: if isOwner(userId);
+    }
+
+    match /works/{workId} {
+      allow get, list: if isAuthenticated()
+        && (resource.data.ownerId == request.auth.uid || resource.data.isPublic == true);
+      allow create: if isAuthenticated()
+        && isValidWork(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.likedBy.size() == 0
+        && request.resource.data.likesCount == 0;
+      allow update: if isAuthenticated()
+        && isValidWork(request.resource.data)
+        && (
+          (resource.data.ownerId == request.auth.uid
+            && areImmutableFieldsUnchanged(['ownerId', 'createdAt', 'likedBy', 'likesCount']))
+          ||
+          (resource.data.isPublic == true
+            && request.auth.uid != resource.data.ownerId
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy', 'likesCount'])
+            && isValidPeerLikeToggle())
+        );
+      allow delete: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid;
+    }
+  }
+}
