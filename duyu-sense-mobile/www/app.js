@@ -354,6 +354,9 @@
       if (window.DuyuGlove && !window.DuyuGlove.getSnapshot().listening) {
         window.DuyuGlove.startLiveListener();
       }
+      if (window.DuyuGlove3D) {
+        window.setTimeout(window.DuyuGlove3D.refresh, 30);
+      }
     }
 
     if (shouldAnnounce) {
@@ -1067,6 +1070,7 @@
     refreshImageBlob();
     ui.composeStatus.textContent = instrumentLabelTr(ui.instrumentSelect.value) + " + Siyah–Beyaz Ritim hazır (" + state.composition.length + " adım · " + beatCount + " saf vuruş · " + restCount + " es).";
     updateControls();
+    if (window.DuyuGlove3D) window.DuyuGlove3D.refresh();
 
     if (shouldAnnounce !== false) {
       announce("Analiz tamamlandı. " + description, true);
@@ -1685,13 +1689,20 @@
       tapHaptic("light");
       return;
     }
+    var dest = state.masterBus;
+    if (typeof info.pan === "number" && ctx.createStereoPanner) {
+      var panner = ctx.createStereoPanner();
+      panner.pan.setValueAtTime(clamp(info.pan, -0.95, 0.95), now);
+      panner.connect(state.masterBus);
+      dest = panner;
+    }
     if (info.kind === "beat") {
-      scheduleLuminanceBeat(ctx, state.masterBus, info.beatType || "kick", now, 0.95);
+      scheduleLuminanceBeat(ctx, dest, info.beatType || "kick", now, 0.95);
       tapHaptic(info.beatType === "kick" ? "heavy" : "medium");
       return;
     }
     var inst = resolveInstrumentForHue(ui.instrumentSelect ? ui.instrumentSelect.value : "piano", info.hue || 0);
-    scheduleAcousticNote(ctx, state.masterBus, inst, info.freq || 261.63, now, 0.44, 0.44);
+    scheduleAcousticNote(ctx, dest, inst, info.freq || 261.63, now, 0.44, 0.44);
     tapHaptic("medium");
   };
 

@@ -92,8 +92,9 @@
     }
   }
 
-  function handleIncomingColor(rawCode, sourceLabel) {
+  function handleIncomingColor(rawCode, sourceLabel, extra) {
     var info = resolveColor(rawCode);
+    var meta = extra || {};
     if (!info) {
       gloveState.lastColor = {
         code: String(rawCode || ""),
@@ -101,6 +102,9 @@
         hex: "#64748b",
         note: "—",
         freq: 0,
+        pan: typeof meta.pan === "number" ? meta.pan : 0,
+        objectName: meta.objectName || "",
+        elevationMm: typeof meta.elevationMm === "number" ? meta.elevationMm : 0,
         source: sourceLabel || "Sensör"
       };
       emit();
@@ -117,6 +121,9 @@
       kind: info.kind,
       beatType: info.beatType || null,
       sound: info.sound,
+      pan: typeof meta.pan === "number" ? meta.pan : 0,
+      objectName: meta.objectName || "",
+      elevationMm: typeof meta.elevationMm === "number" ? meta.elevationMm : 0,
       source: sourceLabel || "Eldiven",
       at: new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
     };
@@ -222,8 +229,9 @@
     getSnapshot: getSnapshot,
     startLiveListener: startLiveListener,
     stopLiveListener: stopLiveListener,
-    simulateColor: function (code) {
-      return handleIncomingColor(code, "Manuel Simülatör");
+    simulateColor: function (code, extra) {
+      var label = (extra && extra.sourceLabel) ? extra.sourceLabel : "3B Simülasyon";
+      return handleIncomingColor(code, label, extra);
     },
     setAudioMode: setAudioMode,
     clearHistory: clearHistory

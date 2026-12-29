@@ -371,7 +371,8 @@
           </div>
 
           <div class="action-row">
-            <button class="button soft grow" type="button" data-goto-tab="explore">⊞ 3B Akustik Izgarada Dokunarak Keşfet →</button>
+            <button class="button soft grow" type="button" data-goto-tab="explore">⊞ 3B Akustik Izgara →</button>
+            <button class="button primary grow" type="button" data-goto-tab="glove">🧤 3B Eldiven &amp; Yazıcı (.STL) →</button>
           </div>
 
           <div class="honesty-banner">
@@ -852,32 +853,83 @@
       </section>
 
       <!-- =====================================================================
-           TAB 6: RENKLERİN SENFONİSİ — AKILLI ELDİVEN FİREBASE İLETİŞİMİ (GLOVE)
+           TAB 6: RENKLERİN SENFONİSİ — AKILLI ELDİVEN, 3B SİMÜLASYON & 3B YAZICI .STL
            ===================================================================== -->
       <section class="app-view" id="view-glove" role="tabpanel" aria-labelledby="tabbtn-glove" hidden>
+
+        <!-- CARD 1: ACTIVE / PASSIVE MODE & DRAGGABLE 3D GLOVE SIMULATION STAGE -->
         <article class="glass-card" aria-labelledby="gloveSectionTitle">
           <header class="card-header">
             <span class="card-step-badge" aria-hidden="true">🧤</span>
             <div class="card-title-group">
-              <h2 id="gloveSectionTitle">Renklerin Senfonisi · Akıllı Eldiven</h2>
-              <p>Orijinal HOLO-D-VISION / PİKSENFONİ Firebase kaynağından (<code>/sensorData/color</code>) Deneyap Kart renk sinyallerini canlı okur.</p>
+              <h2 id="gloveSectionTitle">Renklerin Senfonisi · 3B Eldiven</h2>
+              <p>Eldiven bağlıyken <strong>Aktif Mod</strong> (Firebase), bağlı değilken <strong>Pasif 3B Simülasyon Modu</strong> otomatik çalışır.</p>
             </div>
-            <span class="chip-tag" id="gloveConnBadge">Hazır</span>
+            <span class="chip-tag" id="gloveConnBadge">Pasif · 3B</span>
           </header>
 
-          <div class="glove-hero-stage" id="gloveHeroStage" style="--glove-hex:#ef4444; --glove-rgb:239, 68, 68;">
-            <div class="glove-orb" id="gloveOrb" aria-hidden="true">Do4</div>
-            <strong id="gloveColorName" style="display:block; font-size:1.15rem; letter-spacing:-0.02em;">Eldiven Sinyali Bekleniyor</strong>
-            <span id="gloveNoteName" style="display:block; margin-top:4px; font-size:0.8rem; color:var(--brand-bright); font-weight:800;">Bütünleşik Deneyim · Canlı Firebase Akışı</span>
-            <small id="gloveStatusText" style="display:block; margin-top:6px; font-size:0.73rem; color:var(--muted);">Firebase Realtime Database bağlantısı hazır.</small>
+          <!-- Active (Firebase Hardware) vs Passive (3D Simulation) Mode Banner -->
+          <div class="glove-mode-banner" id="gloveModeBanner" role="status">
+            <span class="glove-mode-pill">
+              <i class="glove-mode-dot" aria-hidden="true"></i>
+              <span id="gloveModeText">Pasif Mod: 3B Eldiven Simülasyonu Aktif</span>
+            </span>
+            <div class="segmented-control" role="group" aria-label="Eldiven çalışma modu">
+              <button type="button" class="seg-btn active" data-glove-mode="passive">🧤 3B Simülasyon</button>
+              <button type="button" class="seg-btn" data-glove-mode="active">⚡ Canlı Eldiven</button>
+            </div>
           </div>
 
-          <div class="action-row">
+          <!-- 3D Scene Switcher (Studio 3D Relief / 3D Rainbow Spheres / 3D Daily Objects) -->
+          <div class="glove-scene-strip" role="group" aria-label="3B dokunsal simülasyon sahnesi seçimi">
+            <button type="button" class="glove-scene-btn is-selected" data-glove-scene="studio">🖼️ Stüdyo 3B Kabartma</button>
+            <button type="button" class="glove-scene-btn" data-glove-scene="spheres">🎨 3B Renk Küreleri</button>
+            <button type="button" class="glove-scene-btn" data-glove-scene="daily">🍎 3B Günlük Nesneler</button>
+          </div>
+
+          <!-- Interactive 3D Tactile Stage with Draggable Smart Glove -->
+          <div class="glove-3d-viewport" id="glove3dViewport" style="--glove-hex:#ef4444; --glove-rgb:239, 68, 68;" aria-label="3B dokunsal simülasyon sahnesi. Parmağınızla veya fareyle eldiveni 3B nesneler üzerinde sürükleyin.">
+            <span class="glove-3d-hint" id="glove3dHint">👆 Eldiveni 3B nesneler üzerinde sürükleyin</span>
+            <div class="glove-3d-board" id="glove3dBoard">
+              <canvas id="glove3dCanvas" width="640" height="400"></canvas>
+            </div>
+            <div class="glove-3d-floor-glow" aria-hidden="true"></div>
+
+            <!-- Draggable Smart Glove Cursor (Deneyap Kart + Fingertip RGB Optical Sensor) -->
+            <div class="glove-draggable" id="gloveDraggable" aria-hidden="true">
+              <span class="glove-sensor-beam" id="gloveSensorBeam"></span>
+              <svg viewBox="0 0 88 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Wrist Cuff -->
+                <rect x="26" y="76" width="38" height="16" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2"/>
+                <rect x="33" y="81" width="24" height="6" rx="3" fill="#1e293b"/>
+                <!-- Palm & Fingers (Stylized Tactile Smart Glove) -->
+                <path d="M27 77 L21 56 C18 48 25 43 30 48 L33 54 L33 20 C33 13 43 13 43 20 L43 44 L45 27 C45 21 54 21 54 27 L54 45 L56 32 C56 26 64 26 64 32 L64 49 L66 40 C66 35 73 36 73 42 L71 65 C70 73 66 77 62 77 Z" fill="#1e293b" stroke="#e2e8f0" stroke-width="2.2" stroke-linejoin="round"/>
+                <!-- Fingertip RGB Sensor Lens on Index Finger -->
+                <circle cx="38" cy="18" r="5.5" fill="#ffffff" stroke="#38bdf8" stroke-width="2"/>
+                <circle cx="38" cy="18" r="2.6" fill="var(--glove-hex, #ef4444)"/>
+                <!-- Sensor Trace Wire to Deneyap Module -->
+                <path d="M38 24 L38 48 L47 54" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="3 2"/>
+                <!-- Deneyap Kart Mini Microcontroller Chip on Glove Back -->
+                <rect x="38" y="51" width="22" height="17" rx="3.5" fill="#0b1324" stroke="#ef4444" stroke-width="1.8"/>
+                <circle cx="44" cy="57" r="2" fill="#10b981"/>
+                <circle cx="54" cy="57" r="2" fill="#f59e0b"/>
+                <rect x="43" y="62" width="12" height="3" rx="1.5" fill="#94a3b8"/>
+              </svg>
+            </div>
+          </div>
+
+          <div class="glove-3d-readout" aria-live="off">
+            <span id="glove3dSensorPos">🧤 Sensör: Stüdyo 3B Kabartma · Hazır</span>
+            <strong id="glove3dSensorInfo">Yükseklik: — · Stereo: Orta</strong>
+          </div>
+
+          <div class="action-row" style="margin-top:10px;">
+            <button type="button" class="button soft grow" id="glove3dTiltBtn" aria-pressed="true">🧊 3B Perspektif: Açık</button>
             <button type="button" class="button primary grow" id="gloveConnectBtn">⚡ Canlı Eldiveni Bağla</button>
-            <button type="button" class="button soft grow" id="gloveReplayBtn">▶ Melodiyi Tekrar Çal</button>
+            <button type="button" class="button grow" id="gloveReplayBtn">▶ Melodiyi Çal</button>
           </div>
 
-          <div class="stage-toolbar" style="margin-top:12px;">
+          <div class="stage-toolbar" style="margin-top:10px;">
             <span class="sheet-label" style="margin:0;">ELDİVEN SES MOTORU</span>
             <div class="segmented-control" role="group" aria-label="Eldiven ses motoru seçimi">
               <button type="button" class="seg-btn active" data-glove-audio="instrument">🎻 Stüdyo Enstrümanı</button>
@@ -886,13 +938,69 @@
           </div>
         </article>
 
+        <!-- CARD 2: 3D PRINTER WATER-TIGHT .STL TACTILE PIXEL RELIEF GRID GENERATOR -->
+        <article class="glass-card" id="stlReliefCard" aria-labelledby="stlReliefTitle">
+          <header class="card-header">
+            <span class="card-step-badge" aria-hidden="true">🧊</span>
+            <div class="card-title-group">
+              <h2 id="stlReliefTitle">3B Yazıcı İçin Kabartma Piksel Izgarası (.STL)</h2>
+              <p>Stüdyodaki herhangi bir fotoğrafı doğrudan 3B yazıcıda basılabilir, çerçeveli ve yön çentikli dokunsal kabartma ızgarasına dönüştürün.</p>
+            </div>
+            <span class="chip-tag">STL Hazır</span>
+          </header>
+
+          <div class="control-grid">
+            <div class="control-box">
+              <label for="stlGridSelect"><span>Piksel Izgara Yoğunluğu</span></label>
+              <select id="stlGridSelect">
+                <option value="12x8">12 × 8 (Geniş Dokunsal Blok)</option>
+                <option value="16x10" selected>16 × 10 (Dengeli Standart)</option>
+                <option value="24x16">24 × 16 (Yüksek Detay Kabartma)</option>
+              </select>
+            </div>
+            <div class="control-box">
+              <label for="stlModeSelect"><span>Kabartma Yükseklik Kuralı</span></label>
+              <select id="stlModeSelect">
+                <option value="tactile-dark" selected>Koyu = Yüksek + Renk Kademesi</option>
+                <option value="rainbow-pitch">7 Renk Notası Kademeli (Do→Si)</option>
+                <option value="lithophane">Aydınlık = Yüksek (Litofan)</option>
+              </select>
+            </div>
+            <div class="control-box">
+              <label for="stlHeightRange"><span>Maks. Kabartma Yüksekliği</span><output id="stlHeightOutput">4.0 mm</output></label>
+              <input id="stlHeightRange" type="range" min="1.5" max="6.0" step="0.5" value="4.0">
+            </div>
+            <div class="control-box">
+              <label for="stlWidthRange"><span>Fiziksel Tablo Genişliği</span><output id="stlWidthOutput">120 mm</output></label>
+              <input id="stlWidthRange" type="range" min="90" max="180" step="10" value="120">
+            </div>
+          </div>
+
+          <p class="status-banner" id="stlSpecSummary" style="margin-top:10px;">
+            120 × 75 mm · Taban 2.0 mm + Kabartma 4.0 mm · Sol-üst yön çentikli · Cura / PrusaSlicer / Bambu Studio uyumlu.
+          </p>
+
+          <div class="action-row">
+            <button type="button" class="button primary grow" id="exportStlBtn">🧊 3B Yazıcı .STL Modelini İndir</button>
+            <button type="button" class="button soft grow" id="exportReliefPngBtn">↓ 3B Önizleme .PNG</button>
+          </div>
+        </article>
+
+        <!-- CARD 3: LIVE COLOR AURA & ORIGINAL FIREBASE / TOUCH PADS -->
         <article class="glass-card" aria-labelledby="glovePadsTitle">
           <header class="card-header">
             <div class="card-title-group">
-              <h2 id="glovePadsTitle">Renk Sensörü Dokunmatik Simülatör</h2>
-              <p>Eldiven yanınızda değilken orijinal sensör kodlarını dokunarak test edin; sesler seçtiğiniz enstrümanla çalar.</p>
+              <h2 id="glovePadsTitle">Canlı Renk Aurası &amp; Hızlı Renk Pedleri</h2>
+              <p>Orijinal <code>/sensorData/color</code> Firebase sinyalleri ve tek dokunuşlu sensör kodları (<code>krmz, trnc, sari, ysl, mavi, mor, pembe</code>).</p>
             </div>
           </header>
+
+          <div class="glove-hero-stage" id="gloveHeroStage" style="--glove-hex:#ef4444; --glove-rgb:239, 68, 68; margin-bottom:12px;">
+            <div class="glove-orb" id="gloveOrb" aria-hidden="true">Do4</div>
+            <strong id="gloveColorName" style="display:block; font-size:1.1rem; letter-spacing:-0.02em;">Eldiveni Sürükleyin veya Renk Seçin</strong>
+            <span id="gloveNoteName" style="display:block; margin-top:4px; font-size:0.78rem; color:var(--brand-bright); font-weight:800;">Bütünleşik Deneyim · Pasif 3B / Canlı Firebase</span>
+            <small id="gloveStatusText" style="display:block; margin-top:6px; font-size:0.72rem; color:var(--muted);">Eldiven bağlı değilse 3B simülasyon otomatik devrededir.</small>
+          </div>
 
           <div class="glove-pad-grid" role="group" aria-label="Akıllı eldiven renk sensörü düğmeleri">
             <button type="button" class="glove-pad" data-glove-pad="krmz">
@@ -943,16 +1051,17 @@
           </form>
         </article>
 
+        <!-- CARD 4: LIVE MELODY HISTORY -->
         <article class="glass-card" aria-labelledby="gloveHistoryTitle">
           <header class="card-header">
             <div class="card-title-group">
               <h2 id="gloveHistoryTitle">Canlı Eldiven Melodi Akışı</h2>
-              <p>Sensörden okunan son 24 renk-nota sinyali kronolojik olarak kaydedilir.</p>
+              <p>Sensörden veya 3B simülasyondan okunan son 24 renk-nota kronolojik kaydedilir.</p>
             </div>
             <button type="button" class="mini-button" id="gloveClearHistoryBtn">Temizle</button>
           </header>
           <div class="glove-history-strip" id="gloveHistoryList">
-            <p class="status-banner" style="margin:0; width:100%;">Henüz eldiven sinyali gelmedi. Deneyap Kart'ı yaklaştırın veya yukarıdaki renk pedlerine dokunun.</p>
+            <p class="status-banner" style="margin:0; width:100%;">Henüz eldiven sinyali gelmedi. 3B sahnede eldiveni sürükleyin veya renk pedlerine dokunun.</p>
           </div>
         </article>
       </section>
@@ -1044,6 +1153,7 @@
   <script src="capacitor-bridge.js"></script>
   <script src="firebase-cloud.js"></script>
   <script src="glove-rtdb.js"></script>
+  <script src="glove-3d-stl.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

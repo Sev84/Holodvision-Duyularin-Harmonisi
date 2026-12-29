@@ -1,4 +1,4 @@
-const CACHE_NAME = "duyu-sense-mobile-v4.7.0";
+const CACHE_NAME = "duyu-sense-mobile-v4.8.0";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -7,6 +7,7 @@ const CORE_ASSETS = [
   "./firebase-cloud.js",
   "./firebase-applet-config.json",
   "./glove-rtdb.js",
+  "./glove-3d-stl.js",
   "./app.js",
   "./manifest.webmanifest",
   "./privacy-policy.html",
