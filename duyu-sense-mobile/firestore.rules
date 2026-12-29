@@ -107,7 +107,7 @@ service cloud.firestore {
         && data.gridSize is int && data.gridSize >= 6 && data.gridSize <= 40
         && data.tempo is int && data.tempo >= 60 && data.tempo <= 180
         && data.scale is string && data.scale in ['pentatonic', 'major', 'minor']
-        && data.instrument is string && data.instrument in ['sine', 'triangle', 'square', 'sawtooth']
+        && data.instrument is string && data.instrument in ['piano', 'violin', 'ensemble', 'flute', 'guitar', 'cello', 'marimba', 'sine', 'triangle', 'square', 'sawtooth']
         && data.enhancedPhoto is bool
         && data.dominantColorsSummary is string && data.dominantColorsSummary.size() <= 240
         && data.entropyBits is number && data.entropyBits >= 0 && data.entropyBits <= 16

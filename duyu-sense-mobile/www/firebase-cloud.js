@@ -404,7 +404,7 @@
       gridSize: Math.min(40, Math.max(6, Math.round(Number(workInput.gridSize) || 18))),
       tempo: Math.min(180, Math.max(60, Math.round(Number(workInput.tempo) || 96))),
       scale: ["pentatonic", "major", "minor"].indexOf(workInput.scale) >= 0 ? workInput.scale : "pentatonic",
-      instrument: ["sine", "triangle", "square", "sawtooth"].indexOf(workInput.instrument) >= 0 ? workInput.instrument : "sine",
+      instrument: ["piano", "violin", "ensemble", "flute", "guitar", "cello", "marimba", "sine", "triangle", "square", "sawtooth"].indexOf(workInput.instrument) >= 0 ? workInput.instrument : "piano",
       enhancedPhoto: Boolean(workInput.enhancedPhoto),
       dominantColorsSummary: String(workInput.dominantColorsSummary || "").slice(0, 240),
       entropyBits: Math.min(16, Math.max(0, Number(workInput.entropyBits) || 0)),

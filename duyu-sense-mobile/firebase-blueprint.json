@@ -124,7 +124,7 @@
         },
         "instrument": {
           "type": "string",
-          "description": "Enstrüman tınısı (sine, triangle, square, sawtooth)",
+          "description": "Enstrüman (piano, violin, ensemble, flute, guitar, cello, marimba, sine, triangle, square, sawtooth)",
           "maxLength": 16
         },
         "enhancedPhoto": {

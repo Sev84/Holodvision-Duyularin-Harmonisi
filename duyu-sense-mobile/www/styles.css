@@ -2328,3 +2328,98 @@ body.has-mini-player .toast {
   border-radius: inherit;
   background: linear-gradient(90deg, var(--brand), var(--accent-2));
 }
+
+
+/* ==========================================================================
+   BLACK-AND-WHITE LUMINANCE BEAT LEGEND & INSTRUMENT PREVIEW BAR
+   ========================================================================== */
+.bw-rhythm-box {
+  margin-top: 12px;
+  padding: 11px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--canvas-elevated);
+}
+
+.bw-rhythm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.bw-rhythm-head strong {
+  font-size: 0.77rem;
+  font-weight: 850;
+}
+
+.bw-mini-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.71rem;
+  font-weight: 750;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.bw-mini-toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--brand);
+}
+
+.bw-beat-pills {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+@media (max-width: 460px) {
+  .bw-beat-pills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.bw-pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+.bw-pill:active {
+  transform: scale(0.95);
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.bw-swatch {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.bw-pill b {
+  display: block;
+  font-size: 0.71rem;
+  line-height: 1.15;
+}
+
+.bw-pill small {
+  display: block;
+  font-size: 0.63rem;
+  color: var(--muted);
+  line-height: 1.15;
+}

@@ -113,6 +113,7 @@
     tempoOutput: byId("tempoOutput"),
     scaleSelect: byId("scaleSelect"),
     instrumentSelect: byId("instrumentSelect"),
+    colorBeatSyncToggle: byId("colorBeatSyncToggle"),
     guideToggle: byId("guideToggle"),
     analyzeImage: byId("analyzeImage"),
     quickCloudSaveBtn: byId("quickCloudSaveBtn"),
@@ -822,6 +823,47 @@
     }).slice(0, 5);
   }
 
+  function classifyLuminanceBeat(L_int) {
+    if (L_int < 65) return "kick";
+    if (L_int < 155) return "snare";
+    if (L_int < 225) return "hihat";
+    return "rest";
+  }
+
+  function beatLabelTr(beatType) {
+    if (beatType === "kick") return "Siyah · Kick";
+    if (beatType === "snare") return "Orta Gri · Snare";
+    if (beatType === "hihat") return "Açık Gri · Hi-Hat";
+    return "Beyaz · Es";
+  }
+
+  function resolveInstrumentForHue(selected, hueDeg) {
+    if (selected === "ensemble") {
+      if (hueDeg < 75 || hueDeg >= 330) return "violin";
+      if (hueDeg < 150) return "flute";
+      if (hueDeg < 260) return "piano";
+      return "cello";
+    }
+    return selected || "piano";
+  }
+
+  function instrumentLabelTr(inst) {
+    var names = {
+      piano: "Piyano",
+      violin: "Keman",
+      ensemble: "Orkestra",
+      flute: "Flüt",
+      guitar: "Gitar",
+      cello: "Çello",
+      marimba: "Marimba",
+      sine: "Sinüs",
+      triangle: "Üçgen",
+      square: "Kare",
+      sawtooth: "Synth"
+    };
+    return names[inst] || "Piyano";
+  }
+
   function buildComposition(imageData, width, height) {
     var scales = {
       pentatonic: [0, 2, 4, 7, 9],
@@ -842,23 +884,27 @@
       order.forEach(function (column) {
         var color = averageBlock(imageData, width, height, Math.floor(column * cellWidth), Math.floor(row * cellHeight), Math.ceil(cellWidth), Math.ceil(cellHeight));
         var hsl = rgbToHsl(color[0], color[1], color[2]);
+        var hueDeg = Math.round(hsl[0] * 360);
         var light = luminance(color[0], color[1], color[2]);
-        var isWhite = light > 242 && hsl[1] < 0.14;
-        var isBeat = !isWhite && (ui.viewMode.value === "gray" || light < 50 || (hsl[1] < 0.1 && light < 155));
+        var bwBeat = classifyLuminanceBeat(light);
+        var isWhite = (light >= 225 && hsl[1] < 0.18) || (ui.viewMode.value === "gray" && bwBeat === "rest");
+        var isPureBeat = !isWhite && (ui.viewMode.value === "gray" || light < 45 || hsl[1] < 0.16);
         var scaleIndex = Math.min(scale.length - 1, Math.floor(hsl[0] * scale.length));
         var octave = Math.min(2, Math.floor(light / 86));
         var midi = 48 + scale[scaleIndex] + octave * 12;
         var frequency = 440 * Math.pow(2, (midi - 69) / 12);
         var pan = columns > 1 ? ((2 * column) / (columns - 1) - 1) : 0;
         notes.push({
-          kind: isWhite ? "rest" : isBeat ? "beat" : "note",
+          kind: isWhite ? "rest" : isPureBeat ? "beat" : "note",
+          beatType: bwBeat,
+          hueDeg: hueDeg,
           frequency: frequency,
-          noteName: isWhite ? "Es" : (isBeat ? "Ritim" : (noteNames[midi % 12] + String(Math.floor(midi / 12) - 1))),
+          noteName: isWhite ? "Es" : (isPureBeat ? beatLabelTr(bwBeat) : (noteNames[midi % 12] + String(Math.floor(midi / 12) - 1))),
           colorName: colorName(color[0], color[1], color[2]),
           pan: pan,
           row: row,
           col: column,
-          velocity: clamp(0.18 + hsl[1] * 0.34, 0.16, 0.5),
+          velocity: clamp(0.20 + hsl[1] * 0.34, 0.18, 0.54),
           color: rgbHex(color[0], color[1], color[2]),
           light: light
         });
@@ -928,7 +974,7 @@
     ui.brightnessMetric.textContent = Math.round((averageLum / 255) * 100) + "%";
     ui.saturationMetric.textContent = Math.round(averageSat * 100) + "%";
     ui.noteMetric.textContent = state.composition.length + " · " + restCount + " es";
-    ui.liveNoteReadout.textContent = state.composition.length + " Adım · " + ui.tempo.value + " BPM";
+    ui.liveNoteReadout.textContent = instrumentLabelTr(ui.instrumentSelect.value) + " · " + state.composition.length + " Adım";
     ui.analysisResult.hidden = false;
 
     if (!ui.altText.value.trim() || ui.altText.value.trim() === state.lastAutoAlt) {
@@ -943,7 +989,7 @@
     state.lastVideoExtension = "";
     state.lastWavBlob = createWavBlob();
     refreshImageBlob();
-    ui.composeStatus.textContent = state.composition.length + " adımlı uzamsal beste hazır (" + restCount + " es, " + beatCount + " ritmik vuruş).";
+    ui.composeStatus.textContent = instrumentLabelTr(ui.instrumentSelect.value) + " + Siyah–Beyaz Ritim hazır (" + state.composition.length + " adım · " + beatCount + " saf vuruş · " + restCount + " es).";
     updateControls();
 
     if (shouldAnnounce !== false) {
@@ -953,13 +999,342 @@
   }
 
   // =========================================================================
-  // AUDIO SYNTHESIS, WAV EXPORT, LIVE PLAYBACK & VIDEO GENERATOR
+  // MULTI-INSTRUMENT ACOUSTIC SYNTHESIS & B&W LUMINANCE PERCUSSION ENGINE
   // =========================================================================
-  function oscillatorValue(type, angle, elapsed, frequency) {
-    if (type === "triangle") return (2 * Math.asin(Math.sin(angle))) / Math.PI;
-    if (type === "square") return Math.sin(angle) >= 0 ? 1 : -1;
-    if (type === "sawtooth") return 2 * (elapsed * frequency - Math.floor(elapsed * frequency + 0.5));
-    return Math.sin(angle);
+  function getNoiseBuffer(context) {
+    if (context._duyuNoiseBuf) return context._duyuNoiseBuf;
+    var sr = context.sampleRate || 44100;
+    var len = Math.floor(sr * 0.45);
+    var buf = context.createBuffer(1, len, sr);
+    var data = buf.getChannelData(0);
+    var seed = 133791;
+    for (var i = 0; i < len; i++) {
+      seed = (seed * 16807) % 2147483647;
+      data[i] = ((seed - 1) / 1073741823.5) - 1.0;
+    }
+    context._duyuNoiseBuf = buf;
+    return buf;
+  }
+
+  function scheduleLuminanceBeat(context, dest, beatType, startsAt, gainScale) {
+    var scale = gainScale || 1.0;
+    if (beatType === "kick") {
+      // Siyah / Koyu Gri (L < 65): Deep Acoustic Kick Drum
+      var kOsc = context.createOscillator();
+      var kGain = context.createGain();
+      kOsc.type = "sine";
+      kOsc.frequency.setValueAtTime(132, startsAt);
+      kOsc.frequency.exponentialRampToValueAtTime(42, startsAt + 0.14);
+      kGain.gain.setValueAtTime(0.001, startsAt);
+      kGain.gain.exponentialRampToValueAtTime(0.62 * scale, startsAt + 0.006);
+      kGain.gain.exponentialRampToValueAtTime(0.0008, startsAt + 0.21);
+      kOsc.connect(kGain);
+      kGain.connect(dest);
+      kOsc.start(startsAt);
+      kOsc.stop(startsAt + 0.22);
+
+      // Subtle beater click
+      var cOsc = context.createOscillator();
+      var cGain = context.createGain();
+      cOsc.type = "triangle";
+      cOsc.frequency.setValueAtTime(240, startsAt);
+      cOsc.frequency.exponentialRampToValueAtTime(65, startsAt + 0.028);
+      cGain.gain.setValueAtTime(0.22 * scale, startsAt);
+      cGain.gain.exponentialRampToValueAtTime(0.0008, startsAt + 0.032);
+      cOsc.connect(cGain);
+      cGain.connect(dest);
+      cOsc.start(startsAt);
+      cOsc.stop(startsAt + 0.035);
+      return;
+    }
+
+    if (beatType === "snare") {
+      // Orta Gri (65 <= L < 155): Acoustic Snare Drum (wire noise + shell body)
+      var nSrc = context.createBufferSource();
+      nSrc.buffer = getNoiseBuffer(context);
+      var bp = context.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(1850, startsAt);
+      bp.Q.setValueAtTime(0.85, startsAt);
+      var nGain = context.createGain();
+      nGain.gain.setValueAtTime(0.001, startsAt);
+      nGain.gain.exponentialRampToValueAtTime(0.38 * scale, startsAt + 0.004);
+      nGain.gain.exponentialRampToValueAtTime(0.0008, startsAt + 0.145);
+      nSrc.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(dest);
+      nSrc.start(startsAt);
+      nSrc.stop(startsAt + 0.155);
+
+      var sOsc = context.createOscillator();
+      var sGain = context.createGain();
+      sOsc.type = "triangle";
+      sOsc.frequency.setValueAtTime(215, startsAt);
+      sOsc.frequency.exponentialRampToValueAtTime(128, startsAt + 0.08);
+      sGain.gain.setValueAtTime(0.28 * scale, startsAt);
+      sGain.gain.exponentialRampToValueAtTime(0.0008, startsAt + 0.095);
+      sOsc.connect(sGain);
+      sGain.connect(dest);
+      sOsc.start(startsAt);
+      sOsc.stop(startsAt + 0.1);
+      return;
+    }
+
+    if (beatType === "hihat") {
+      // Açık Gri (155 <= L < 225): Crisp Closed Hi-Hat Cymbal
+      var hSrc = context.createBufferSource();
+      hSrc.buffer = getNoiseBuffer(context);
+      var hp = context.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.setValueAtTime(6800, startsAt);
+      var hGain = context.createGain();
+      hGain.gain.setValueAtTime(0.001, startsAt);
+      hGain.gain.exponentialRampToValueAtTime(0.28 * scale, startsAt + 0.002);
+      hGain.gain.exponentialRampToValueAtTime(0.0008, startsAt + 0.062);
+      hSrc.connect(hp);
+      hp.connect(hGain);
+      hGain.connect(dest);
+      hSrc.start(startsAt);
+      hSrc.stop(startsAt + 0.07);
+    }
+  }
+
+  function scheduleAcousticNote(context, dest, instName, frequency, startsAt, noteDur, velocity) {
+    var dur = clamp(noteDur || 0.36, 0.16, 0.72);
+    var vel = clamp(velocity || 0.36, 0.12, 0.6);
+
+    if (instName === "piano") {
+      // Kuyruklu Piyano: 3 harmonic partials + hammer brightness lowpass sweep
+      var filter = context.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(Math.min(7200, frequency * 7.5), startsAt);
+      filter.frequency.exponentialRampToValueAtTime(Math.min(2000, frequency * 2.2), startsAt + dur * 0.85);
+      var env = context.createGain();
+      env.gain.setValueAtTime(0.0008, startsAt);
+      env.gain.exponentialRampToValueAtTime(vel * 0.95, startsAt + 0.009);
+      env.gain.exponentialRampToValueAtTime(vel * 0.34, startsAt + dur * 0.45);
+      env.gain.exponentialRampToValueAtTime(0.0008, startsAt + dur);
+      filter.connect(env);
+      env.connect(dest);
+
+      [[1, "triangle", 0.68, 0], [2, "sine", 0.24, 1.8], [3, "sine", 0.09, -1.5]].forEach(function (h) {
+        var o = context.createOscillator();
+        var g = context.createGain();
+        o.type = h[1];
+        o.frequency.setValueAtTime(frequency * h[0], startsAt);
+        if (h[3]) o.detune.setValueAtTime(h[3], startsAt);
+        g.gain.value = h[2];
+        o.connect(g);
+        g.connect(filter);
+        o.start(startsAt);
+        o.stop(startsAt + dur + 0.03);
+      });
+      return;
+    }
+
+    if (instName === "violin" || instName === "cello") {
+      // Keman / Çello: Bowed dual-string + resonant wooden body + expressive vibrato LFO
+      var isCello = instName === "cello";
+      var f0 = isCello ? Math.max(82.4, frequency * 0.5) : frequency;
+      var body = context.createBiquadFilter();
+      body.type = "lowpass";
+      body.frequency.setValueAtTime(isCello ? 1250 : 2650, startsAt);
+      body.Q.setValueAtTime(isCello ? 1.5 : 2.1, startsAt);
+
+      var vEnv = context.createGain();
+      var atk = isCello ? 0.065 : 0.052;
+      vEnv.gain.setValueAtTime(0.0008, startsAt);
+      vEnv.gain.linearRampToValueAtTime(vel * 0.85, startsAt + atk);
+      vEnv.gain.setValueAtTime(vel * 0.72, startsAt + Math.max(atk + 0.02, dur * 0.72));
+      vEnv.gain.exponentialRampToValueAtTime(0.0008, startsAt + dur + 0.05);
+      body.connect(vEnv);
+      vEnv.connect(dest);
+
+      var lfo = context.createOscillator();
+      var lfoDepth = context.createGain();
+      lfo.frequency.setValueAtTime(isCello ? 4.8 : 5.7, startsAt);
+      lfoDepth.gain.setValueAtTime(f0 * 0.012, startsAt);
+      lfo.connect(lfoDepth);
+      lfo.start(startsAt);
+      lfo.stop(startsAt + dur + 0.06);
+
+      [["sawtooth", 0.55, 0], ["triangle", 0.45, 5.5]].forEach(function (voice) {
+        var o = context.createOscillator();
+        var g = context.createGain();
+        o.type = voice[0];
+        o.frequency.setValueAtTime(f0, startsAt);
+        o.detune.setValueAtTime(voice[2], startsAt);
+        lfoDepth.connect(o.frequency);
+        g.gain.value = voice[1];
+        o.connect(g);
+        g.connect(body);
+        o.start(startsAt);
+        o.stop(startsAt + dur + 0.06);
+      });
+      return;
+    }
+
+    if (instName === "flute") {
+      // Yan Flüt: Pure fundamental + soft 2nd harmonic + breath puff + delicate vibrato
+      var flEnv = context.createGain();
+      flEnv.gain.setValueAtTime(0.0008, startsAt);
+      flEnv.gain.linearRampToValueAtTime(vel * 0.9, startsAt + 0.042);
+      flEnv.gain.exponentialRampToValueAtTime(0.0008, startsAt + dur + 0.03);
+      flEnv.connect(dest);
+
+      var fLfo = context.createOscillator();
+      var fDepth = context.createGain();
+      fLfo.frequency.setValueAtTime(5.1, startsAt);
+      fDepth.gain.setValueAtTime(frequency * 0.008, startsAt);
+      fLfo.connect(fDepth);
+      fLfo.start(startsAt);
+      fLfo.stop(startsAt + dur + 0.04);
+
+      [[1, 0.82], [2, 0.18]].forEach(function (p) {
+        var o = context.createOscillator();
+        var g = context.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(frequency * p[0], startsAt);
+        if (p[0] === 1) fDepth.connect(o.frequency);
+        g.gain.value = p[1];
+        o.connect(g);
+        g.connect(flEnv);
+        o.start(startsAt);
+        o.stop(startsAt + dur + 0.04);
+      });
+
+      var breath = context.createBufferSource();
+      breath.buffer = getNoiseBuffer(context);
+      var bFilt = context.createBiquadFilter();
+      bFilt.type = "bandpass";
+      bFilt.frequency.setValueAtTime(Math.min(5500, frequency * 2.5), startsAt);
+      bFilt.Q.setValueAtTime(2.5, startsAt);
+      var bGain = context.createGain();
+      bGain.gain.setValueAtTime(vel * 0.14, startsAt);
+      bGain.gain.exponentialRampToValueAtTime(0.0008, startsAt + 0.07);
+      breath.connect(bFilt);
+      bFilt.connect(bGain);
+      bGain.connect(dest);
+      breath.start(startsAt);
+      breath.stop(startsAt + 0.075);
+      return;
+    }
+
+    if (instName === "guitar") {
+      // Akustik Gitar: Plucked resonant string decay
+      var gFilt = context.createBiquadFilter();
+      gFilt.type = "lowpass";
+      gFilt.frequency.setValueAtTime(Math.min(6000, frequency * 8), startsAt);
+      gFilt.frequency.exponentialRampToValueAtTime(Math.min(950, frequency * 1.6), startsAt + dur * 0.65);
+      var gEnv = context.createGain();
+      gEnv.gain.setValueAtTime(0.0008, startsAt);
+      gEnv.gain.exponentialRampToValueAtTime(vel * 1.05, startsAt + 0.005);
+      gEnv.gain.exponentialRampToValueAtTime(0.0008, startsAt + dur + 0.04);
+      gFilt.connect(gEnv);
+      gEnv.connect(dest);
+
+      [["triangle", 0.65, 0], ["sawtooth", 0.35, -3]].forEach(function (v) {
+        var o = context.createOscillator();
+        var g = context.createGain();
+        o.type = v[0];
+        o.frequency.setValueAtTime(frequency, startsAt);
+        o.detune.setValueAtTime(v[2], startsAt);
+        g.gain.value = v[1];
+        o.connect(g);
+        g.connect(gFilt);
+        o.start(startsAt);
+        o.stop(startsAt + dur + 0.05);
+      });
+      return;
+    }
+
+    if (instName === "marimba") {
+      // Marimba / Ksilofon: Woody fundamental + fast 4th harmonic mallet overtone
+      var m1 = context.createOscillator();
+      var g1 = context.createGain();
+      m1.type = "sine";
+      m1.frequency.setValueAtTime(frequency, startsAt);
+      g1.gain.setValueAtTime(0.0008, startsAt);
+      g1.gain.exponentialRampToValueAtTime(vel * 1.05, startsAt + 0.004);
+      g1.gain.exponentialRampToValueAtTime(0.0008, startsAt + Math.min(0.28, dur));
+      m1.connect(g1);
+      g1.connect(dest);
+      m1.start(startsAt);
+      m1.stop(startsAt + Math.min(0.3, dur + 0.02));
+
+      var m4 = context.createOscillator();
+      var g4 = context.createGain();
+      m4.type = "sine";
+      m4.frequency.setValueAtTime(frequency * 4, startsAt);
+      g4.gain.setValueAtTime(vel * 0.32, startsAt);
+      g4.gain.exponentialRampToValueAtTime(0.0008, startsAt + 0.045);
+      m4.connect(g4);
+      g4.connect(dest);
+      m4.start(startsAt);
+      m4.stop(startsAt + 0.05);
+      return;
+    }
+
+    // Classic synth waveforms (sine, triangle, square, sawtooth)
+    var osc = context.createOscillator();
+    var gain = context.createGain();
+    osc.type = (["sine", "triangle", "square", "sawtooth"].indexOf(instName) >= 0) ? instName : "sine";
+    osc.frequency.setValueAtTime(frequency, startsAt);
+    gain.gain.setValueAtTime(0.0008, startsAt);
+    gain.gain.exponentialRampToValueAtTime(vel * 0.85, startsAt + 0.016);
+    gain.gain.exponentialRampToValueAtTime(0.0008, startsAt + dur);
+    osc.connect(gain);
+    gain.connect(dest);
+    osc.start(startsAt);
+    osc.stop(startsAt + dur + 0.03);
+  }
+
+  function renderOfflineInstrumentSample(instName, freq, time, dur, vel) {
+    var w = 2 * Math.PI * freq * time;
+    if (instName === "piano") {
+      var env = Math.min(1, time / 0.008) * Math.exp(-time * 5.2);
+      return (0.65 * Math.sin(w) + 0.25 * Math.sin(2 * w) * Math.exp(-time * 3) + 0.1 * Math.sin(3 * w) * Math.exp(-time * 7)) * env * vel;
+    }
+    if (instName === "violin" || instName === "cello") {
+      var f0 = instName === "cello" ? Math.max(82.4, freq * 0.5) : freq;
+      var vib = Math.sin(2 * Math.PI * 5.5 * time) * 0.011;
+      var wv = 2 * Math.PI * f0 * (1 + vib) * time;
+      var atk = Math.min(1, time / 0.052);
+      var rel = Math.max(0, 1 - Math.max(0, time - dur * 0.78) / Math.max(0.04, dur * 0.22));
+      return (0.55 * Math.sin(wv) + 0.28 * Math.sin(2 * wv) + 0.15 * Math.sin(3 * wv) + 0.07 * Math.sin(4 * wv)) * atk * rel * vel;
+    }
+    if (instName === "flute") {
+      var flEnv = Math.min(1, time / 0.04) * Math.max(0, 1 - time / dur);
+      return (0.82 * Math.sin(w) + 0.18 * Math.sin(2 * w)) * flEnv * vel;
+    }
+    if (instName === "guitar") {
+      var gEnv = Math.min(1, time / 0.005) * Math.exp(-time * 7.2);
+      return (0.6 * Math.sin(w) + 0.28 * Math.sin(2 * w) * Math.exp(-time * 4) + 0.12 * Math.sin(3 * w) * Math.exp(-time * 9)) * gEnv * vel;
+    }
+    if (instName === "marimba") {
+      var mEnv = Math.min(1, time / 0.004) * Math.exp(-time * 10.5);
+      return (Math.sin(w) + 0.35 * Math.sin(4 * w) * Math.exp(-time * 38)) * mEnv * vel;
+    }
+    var cEnv = Math.min(1, time / 0.012) * Math.max(0, 1 - time / dur);
+    if (instName === "sawtooth") return (2 * (time * freq - Math.floor(time * freq + 0.5))) * cEnv * vel * 0.75;
+    if (instName === "square") return (Math.sin(w) >= 0 ? 1 : -1) * cEnv * vel * 0.65;
+    return Math.sin(w) * cEnv * vel;
+  }
+
+  function renderOfflineBeatSample(beatType, time, noiseVal) {
+    if (beatType === "kick") {
+      var bf = Math.max(42, 128 - time * 550);
+      return Math.sin(2 * Math.PI * bf * time) * Math.exp(-11 * time) * 0.68;
+    }
+    if (beatType === "snare") {
+      var body = Math.sin(2 * Math.PI * Math.max(125, 210 - time * 700) * time) * Math.exp(-18 * time) * 0.35;
+      var wire = noiseVal * Math.exp(-20 * time) * 0.38;
+      return body + wire;
+    }
+    if (beatType === "hihat") {
+      return noiseVal * Math.exp(-52 * time) * 0.28;
+    }
+    return 0;
   }
 
   function createWavBlob() {
@@ -968,21 +1343,29 @@
     var secondsPerStep = 60 / Number(ui.tempo.value) / 2;
     var totalLength = Math.ceil(state.composition.length * secondsPerStep * sampleRate);
     var samples = new Float32Array(totalLength);
-    var instrument = ui.instrumentSelect.value;
+    var selectedInst = ui.instrumentSelect.value || "piano";
+    var colorBeatSync = !ui.colorBeatSyncToggle || ui.colorBeatSyncToggle.checked;
+    var seed = 48271;
 
     state.composition.forEach(function (item, stepIndex) {
       if (item.kind === "rest") return;
       var start = Math.floor(stepIndex * secondsPerStep * sampleRate);
-      var noteLength = Math.floor(Math.min(secondsPerStep * 0.82, 0.42) * sampleRate);
+      var durSec = Math.min(secondsPerStep * 0.88, 0.48);
+      var noteLength = Math.floor(durSec * sampleRate);
+      var instForStep = resolveInstrumentForHue(selectedInst, item.hueDeg || 0);
+
       for (var i = 0; i < noteLength && start + i < samples.length; i += 1) {
         var time = i / sampleRate;
-        var envelope = Math.min(1, i / 180) * Math.max(0, 1 - i / noteLength);
-        var value;
+        seed = (seed * 16807) % 2147483647;
+        var noiseVal = ((seed - 1) / 1073741823.5) - 1.0;
+        var value = 0;
         if (item.kind === "beat") {
-          var beatFreq = Math.max(48, 112 - time * 175);
-          value = Math.sin(2 * Math.PI * beatFreq * time) * Math.exp(-9 * time) * 0.62;
+          value = renderOfflineBeatSample(item.beatType || "kick", time, noiseVal);
         } else {
-          value = oscillatorValue(instrument, 2 * Math.PI * item.frequency * time, time, item.frequency) * envelope * item.velocity;
+          value = renderOfflineInstrumentSample(instForStep, item.frequency, time, durSec, item.velocity);
+          if (colorBeatSync && item.beatType && item.beatType !== "rest" && (stepIndex % 2 === 0 || item.beatType === "kick")) {
+            value += renderOfflineBeatSample(item.beatType, time, noiseVal) * 0.32;
+          }
         }
         samples[start + i] += value;
       }
@@ -1018,23 +1401,27 @@
   function scheduleComposition(context, target, steps, bpm, startTime, trackLiveUI) {
     var secondsPerStep = 60 / bpm / 2;
     var subMaster = context.createGain();
-    subMaster.gain.value = 0.24;
+    subMaster.gain.value = 0.44;
     subMaster.connect(target);
+    var selectedInst = ui.instrumentSelect.value || "piano";
+    var colorBeatSync = !ui.colorBeatSyncToggle || ui.colorBeatSyncToggle.checked;
 
     steps.forEach(function (item, index) {
       var startsAt = startTime + index * secondsPerStep;
+      var stepInst = resolveInstrumentForHue(selectedInst, item.hueDeg || 0);
 
       if (trackLiveUI) {
         var delayMs = Math.max(0, (startsAt - context.currentTime) * 1000);
         var tid = window.setTimeout(function () {
           if (!state.isPlayingComposition) return;
           if (item.kind === "rest") {
-            ui.liveNoteReadout.textContent = "Adım " + (index + 1) + " · Es (Sessizlik)";
+            ui.liveNoteReadout.textContent = "Adım " + (index + 1) + " · Beyaz · Es (Sessizlik)";
           } else if (item.kind === "beat") {
-            ui.liveNoteReadout.textContent = "Adım " + (index + 1) + " · Ritim Vuruşu · " + item.colorName;
-            tapHaptic("light");
+            ui.liveNoteReadout.textContent = "Adım " + (index + 1) + " · " + beatLabelTr(item.beatType) + " (L=" + item.light + ")";
+            tapHaptic(item.beatType === "kick" ? "medium" : "light");
           } else {
-            ui.liveNoteReadout.textContent = item.noteName + " · " + Math.round(item.frequency) + " Hz · " + item.colorName;
+            var beatSuffix = (colorBeatSync && item.beatType !== "rest") ? (" + " + item.beatType.toUpperCase()) : "";
+            ui.liveNoteReadout.textContent = instrumentLabelTr(stepInst) + " · " + item.noteName + " · " + item.colorName + beatSuffix;
           }
           ui.miniPlayerTitle.textContent = (ui.workTitle.value.trim() || "DUYU SENSE") + " — " + ui.liveNoteReadout.textContent;
         }, delayMs);
@@ -1042,38 +1429,57 @@
       }
 
       if (item.kind === "rest") return;
-      var osc = context.createOscillator();
-      var gain = context.createGain();
+
       var panner = context.createStereoPanner ? context.createStereoPanner() : null;
-
-      osc.type = item.kind === "beat" ? "sine" : ui.instrumentSelect.value;
-      gain.gain.setValueAtTime(0.0001, startsAt);
-
-      if (item.kind === "beat") {
-        osc.frequency.setValueAtTime(112, startsAt);
-        osc.frequency.exponentialRampToValueAtTime(48, startsAt + Math.min(0.18, secondsPerStep * 0.8));
-        gain.gain.exponentialRampToValueAtTime(0.45, startsAt + 0.008);
-        gain.gain.exponentialRampToValueAtTime(0.0001, startsAt + Math.min(0.2, secondsPerStep * 0.88));
-      } else {
-        osc.frequency.setValueAtTime(item.frequency, startsAt);
-        gain.gain.exponentialRampToValueAtTime(item.velocity, startsAt + 0.018);
-        gain.gain.exponentialRampToValueAtTime(0.0001, startsAt + Math.min(0.42, secondsPerStep * 0.84));
-      }
-
-      osc.connect(gain);
+      var stepDest = subMaster;
       if (panner) {
         panner.pan.setValueAtTime(clamp(item.pan || 0, -0.95, 0.95), startsAt);
-        gain.connect(panner);
         panner.connect(subMaster);
-      } else {
-        gain.connect(subMaster);
+        stepDest = panner;
       }
 
-      osc.start(startsAt);
-      osc.stop(startsAt + Math.min(0.46, secondsPerStep * 0.9));
+      if (item.kind === "beat") {
+        scheduleLuminanceBeat(context, stepDest, item.beatType || "kick", startsAt, 0.95);
+      } else {
+        var noteDur = Math.min(0.52, secondsPerStep * 0.92);
+        scheduleAcousticNote(context, stepDest, stepInst, item.frequency, startsAt, noteDur, item.velocity);
+        // Layer black-and-white luminance-based percussion under colorful notes
+        if (colorBeatSync && item.beatType && item.beatType !== "rest" && (index % 2 === 0 || item.beatType === "kick")) {
+          scheduleLuminanceBeat(context, stepDest, item.beatType, startsAt, 0.36);
+        }
+      }
     });
 
     return steps.length * secondsPerStep;
+  }
+
+  function previewInstrumentArpeggio(instName) {
+    var ctx = ensureAudioGraph();
+    if (!ctx) return;
+    var now = ctx.currentTime + 0.02;
+    var notes = [
+      { f: 261.63, hue: 15 },
+      { f: 329.63, hue: 120 },
+      { f: 392.00, hue: 210 }
+    ];
+    notes.forEach(function (n, idx) {
+      var voice = resolveInstrumentForHue(instName, n.hue);
+      scheduleAcousticNote(ctx, state.masterBus, voice, n.f, now + idx * 0.14, 0.34, 0.38);
+    });
+  }
+
+  function previewLuminanceBeat(beatType) {
+    var ctx = ensureAudioGraph();
+    if (!ctx) return;
+    var now = ctx.currentTime + 0.01;
+    if (beatType === "rest") {
+      tapHaptic("light");
+      announce("Beyaz (225–255): Es / Sessizlik adımı.", false);
+      return;
+    }
+    scheduleLuminanceBeat(ctx, state.masterBus, beatType, now, 0.95);
+    tapHaptic(beatType === "kick" ? "heavy" : (beatType === "snare" ? "medium" : "light"));
+    announce(beatLabelTr(beatType) + " vuruşu çalındı.", false);
   }
 
   function stopComposition(announceStop) {
@@ -1830,18 +2236,22 @@
       return;
     }
 
-    var osc = ctx.createOscillator();
-    var gain = ctx.createGain();
-    osc.type = cell.cls.indexOf("Vuruş") >= 0 ? "triangle" : (ui.instrumentSelect.value || "sine");
-    osc.frequency.setValueAtTime(cell.freq, now);
-    var amp = clamp(0.14 + cell.sat * 0.16, 0.11, 0.30);
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(amp, now + 0.016);
-    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.24);
-    osc.connect(gain);
-    gain.connect(dest);
-    osc.start(now);
-    osc.stop(now + 0.25);
+    if (cell.cls && cell.cls.indexOf("Kick") >= 0) {
+      scheduleLuminanceBeat(ctx, dest, "kick", now, 0.92);
+      return;
+    }
+    if (cell.cls && cell.cls.indexOf("Snare") >= 0) {
+      scheduleLuminanceBeat(ctx, dest, "snare", now, 0.92);
+      return;
+    }
+    if (cell.cls && cell.cls.indexOf("Hi-Hat") >= 0) {
+      scheduleLuminanceBeat(ctx, dest, "hihat", now, 0.92);
+      return;
+    }
+
+    var inst = resolveInstrumentForHue(ui.instrumentSelect.value || "piano", cell.hueDeg || 0);
+    var amp = clamp(0.24 + (cell.sat || 0.5) * 0.22, 0.2, 0.48);
+    scheduleAcousticNote(ctx, dest, inst, cell.freq, now, 0.34, amp);
   }
 
   function regionLabelTr(row, col, rows, cols) {
@@ -2840,9 +3250,35 @@
 
     ui.instrumentSelect.addEventListener("change", function () {
       tapHaptic("light");
-      if (state.analysisDone) state.lastWavBlob = createWavBlob();
+      var inst = ui.instrumentSelect.value || "piano";
+      previewInstrumentArpeggio(inst);
+      if (state.analysisDone) {
+        state.lastWavBlob = createWavBlob();
+        ui.liveNoteReadout.textContent = instrumentLabelTr(inst) + " · " + state.composition.length + " Adım";
+      }
       state.lastVideoBlob = null;
       updateControls();
+      announce("Enstrüman değiştirildi: " + instrumentLabelTr(inst) + ".", false);
+    });
+
+    if (ui.colorBeatSyncToggle) {
+      ui.colorBeatSyncToggle.addEventListener("change", function () {
+        tapHaptic("light");
+        if (state.analysisDone) state.lastWavBlob = createWavBlob();
+        state.lastVideoBlob = null;
+        announce(
+          ui.colorBeatSyncToggle.checked
+            ? "Renklerin siyah–beyaz parlaklık değerine göre alt ritim vuruşları açıldı."
+            : "Renkli alanlarda yalnızca melodi çalınacak (siyah–beyaz alanlarda vuruş sürer).",
+          false
+        );
+      });
+    }
+
+    document.querySelectorAll("[data-preview-beat]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        previewLuminanceBeat(btn.getAttribute("data-preview-beat"));
+      });
     });
 
     ui.analyzeImage.addEventListener("click", function () {

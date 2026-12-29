@@ -276,17 +276,51 @@
               </select>
             </div>
             <div class="control-box">
-              <label for="instrumentSelect"><span>Enstrüman Tınısı</span></label>
+              <label for="instrumentSelect"><span>Enstrüman (Notalar)</span></label>
               <select id="instrumentSelect">
-                <option value="sine">Yumuşak (Sinüs)</option>
-                <option value="triangle">Parlak (Üçgen)</option>
-                <option value="square">Dijital (Kare)</option>
-                <option value="sawtooth">Neon Synth (Testere)</option>
+                <option value="piano" selected>🎹 Kuyruklu Piyano</option>
+                <option value="violin">🎻 Keman (Yaylı)</option>
+                <option value="ensemble">🎼 Orkestra (Renge Göre)</option>
+                <option value="flute">🪈 Yan Flüt</option>
+                <option value="guitar">🎸 Akustik Gitar</option>
+                <option value="cello">🎻 Çello (Derin Yaylı)</option>
+                <option value="marimba">🪵 Marimba / Ksilofon</option>
+                <option value="sine">〰️ Yumuşak Sinüs</option>
+                <option value="sawtooth">⚡ Neon Synth</option>
               </select>
             </div>
             <div class="control-box" hidden>
               <label for="guideToggle">Dokunsal–sesli rehber</label>
               <select id="guideToggle"><option value="on">Açık</option><option value="off">Kapalı</option></select>
+            </div>
+          </div>
+
+          <!-- Black-and-White Luminance-to-Beat Mapping Bar & Accompaniment Toggle -->
+          <div class="bw-rhythm-box" aria-label="Siyah-beyaz parlaklık değerine göre vuruş haritası">
+            <div class="bw-rhythm-head">
+              <strong>🥁 Siyah–Beyaz Değerine Göre Vuruşlar</strong>
+              <label class="bw-mini-toggle" for="colorBeatSyncToggle">
+                <input type="checkbox" id="colorBeatSyncToggle" checked>
+                <span>Renkli modda eşlik et</span>
+              </label>
+            </div>
+            <div class="bw-beat-pills" role="group" aria-label="Siyah-beyaz vuruş önizleme düğmeleri">
+              <button type="button" class="bw-pill" data-preview-beat="kick">
+                <span class="bw-swatch" style="background:#111827;"></span>
+                <span><b>Siyah</b><small>0–64 · Kick</small></span>
+              </button>
+              <button type="button" class="bw-pill" data-preview-beat="snare">
+                <span class="bw-swatch" style="background:#6b7280;"></span>
+                <span><b>Orta Gri</b><small>65–154 · Snare</small></span>
+              </button>
+              <button type="button" class="bw-pill" data-preview-beat="hihat">
+                <span class="bw-swatch" style="background:#cbd5e1;"></span>
+                <span><b>Açık Gri</b><small>155–224 · Hi-Hat</small></span>
+              </button>
+              <button type="button" class="bw-pill" data-preview-beat="rest">
+                <span class="bw-swatch" style="background:#ffffff;border-color:#94a3b8;"></span>
+                <span><b>Beyaz</b><small>225–255 · Es</small></span>
+              </button>
             </div>
           </div>
 

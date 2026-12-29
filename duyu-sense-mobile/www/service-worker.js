@@ -1,4 +1,4 @@
-const CACHE_NAME = "duyu-sense-mobile-v4.6.0";
+const CACHE_NAME = "duyu-sense-mobile-v4.6.1";
 const CORE_ASSETS = [
   "./",
   "./index.html",
