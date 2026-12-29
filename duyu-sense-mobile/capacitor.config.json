@@ -7,13 +7,16 @@
   "android": {
     "allowMixedContent": false,
     "captureInput": true,
-    "webContentsDebuggingEnabled": true,
+    "webContentsDebuggingEnabled": false,
     "backgroundColor": "#14171d"
   },
   "ios": {
     "contentInset": "automatic",
     "backgroundColor": "#14171d",
-    "preferredContentMode": "mobile"
+    "preferredContentMode": "mobile",
+    "limitsNavigationsToAppBoundDomains": false,
+    "allowsLinkPreview": false,
+    "scrollEnabled": true
   },
   "plugins": {
     "StatusBar": {

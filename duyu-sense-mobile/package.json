@@ -1,7 +1,7 @@
 {
   "name": "duyu-sense-mobile",
-  "version": "4.6.0",
-  "description": "DUYU SENSE Mobile — Görsel-İşitsel Dönüşüm, Kişisel Bulut Hafızası ve Türkiye İstatistik Uygulaması",
+  "version": "4.8.0",
+  "description": "DUYU SENSE Mobile — Görsel-İşitsel Dönüşüm, 3B Eldiven, .STL Kabartma ve Kişisel Bulut Hafızası",
   "private": true,
   "engines": {
     "node": ">=22.0.0"
@@ -13,6 +13,7 @@
     "cap:sync": "npx cap sync",
     "cap:android": "npx cap open android",
     "cap:ios": "npx cap open ios",
+    "ios:prepare": "./ios-config/setup-ios-project.sh",
     "build:offline-apk": "./scripts/build-offline-apk.sh"
   }
 }

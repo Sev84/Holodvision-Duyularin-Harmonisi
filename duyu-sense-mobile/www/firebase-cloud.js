@@ -306,10 +306,75 @@
     }
   }
 
+  async function signInWithApple() {
+    if (!cloudState.sdkReady || !cloudState.auth || !cloudState.fbMod) {
+      showOpenInBrowserBanner("Apple ile giriş için internet erişimli tarayıcı penceresini açın.");
+      throw new Error("Bulut giriş modülü şu anda çevrimdışı.");
+    }
+    try {
+      var provider = new cloudState.fbMod.OAuthProvider("apple.com");
+      provider.addScope("email");
+      provider.addScope("name");
+      provider.setCustomParameters({ locale: "tr" });
+      var cred = await cloudState.fbMod.signInWithPopup(cloudState.auth, provider);
+      var banner = document.getElementById("externalSignInBanner");
+      if (banner) banner.hidden = true;
+      return cred.user;
+    } catch (err) {
+      var code = (err && err.code) ? String(err.code) : "";
+      if (code === "auth/operation-not-allowed") {
+        throw new Error("Apple ile Giriş Firebase Console üzerinde henüz etkinleştirilmedi.");
+      }
+      throw err;
+    }
+  }
+
   async function signOutUser() {
     if (!cloudState.auth || !cloudState.fbMod) return;
     cleanupSubscriptions();
     await cloudState.fbMod.signOut(cloudState.auth);
+    cloudState.user = null;
+    emitChange();
+  }
+
+  async function deleteMyAccountAndData() {
+    if (!cloudState.auth || !cloudState.auth.currentUser || !cloudState.db || !cloudState.fbMod) {
+      throw new Error("Silinecek aktif kullanıcı oturumu bulunamadı.");
+    }
+    var user = cloudState.auth.currentUser;
+    var fb = cloudState.fbMod;
+
+    // 1. Delete all user-owned works in Firestore
+    var myWorksSnap = await fb.getDocs(
+      fb.query(fb.collection(cloudState.db, "works"), fb.where("ownerId", "==", user.uid))
+    );
+    var deletions = [];
+    myWorksSnap.forEach(function (docSnap) {
+      deletions.push(fb.deleteDoc(fb.doc(cloudState.db, "works", docSnap.id)));
+    });
+    await Promise.all(deletions);
+
+    // 2. Delete userStats telemetry document
+    try {
+      await fb.deleteDoc(fb.doc(cloudState.db, "userStats", user.uid));
+    } catch (e) {}
+
+    cleanupSubscriptions();
+
+    // 3. Delete Firebase Auth account (reauthenticate if session is old)
+    try {
+      await fb.deleteUser(user);
+    } catch (err) {
+      if (err && err.code === "auth/requires-recent-login") {
+        var isApple = user.providerData && user.providerData.some(function (p) { return p.providerId === "apple.com"; });
+        var provider = isApple ? new fb.OAuthProvider("apple.com") : new fb.GoogleAuthProvider();
+        await fb.reauthenticateWithPopup(user, provider);
+        await fb.deleteUser(user);
+      } else {
+        throw err;
+      }
+    }
+
     cloudState.user = null;
     emitChange();
   }
@@ -484,12 +549,16 @@
       cloudState.db = fsMod.getFirestore(cloudState.app, firebaseConfig.firestoreDatabaseId);
       cloudState.fbMod = {
         GoogleAuthProvider: authMod.GoogleAuthProvider,
+        OAuthProvider: authMod.OAuthProvider,
         signInWithPopup: authMod.signInWithPopup,
+        reauthenticateWithPopup: authMod.reauthenticateWithPopup,
+        deleteUser: authMod.deleteUser,
         signOut: authMod.signOut,
         onAuthStateChanged: authMod.onAuthStateChanged,
         collection: fsMod.collection,
         doc: fsMod.doc,
         getDoc: fsMod.getDoc,
+        getDocs: fsMod.getDocs,
         setDoc: fsMod.setDoc,
         addDoc: fsMod.addDoc,
         updateDoc: fsMod.updateDoc,
@@ -526,7 +595,9 @@
     },
     getSnapshot: getPublicSnapshot,
     signInWithGoogle: signInWithGoogle,
+    signInWithApple: signInWithApple,
     signOutUser: signOutUser,
+    deleteMyAccountAndData: deleteMyAccountAndData,
     updateMyCity: updateMyCity,
     recordUserActivity: recordUserActivity,
     saveWorkToCloud: saveWorkToCloud,

@@ -77,7 +77,9 @@
     accountSheetName: byId("accountSheetName"),
     accountSheetDesc: byId("accountSheetDesc"),
     googleSignInBtn: byId("googleSignInBtn"),
+    appleSignInBtn: byId("appleSignInBtn"),
     googleSignOutBtn: byId("googleSignOutBtn"),
+    deleteAccountBtn: byId("deleteAccountBtn"),
     userCitySelect: byId("userCitySelect"),
     speechToggleBtn: byId("speechToggleBtn"),
     gridSpeechToggleBtn: byId("gridSpeechToggleBtn"),
@@ -2057,9 +2059,11 @@
         ui.topAccountAvatar.textContent = firstName.charAt(0).toUpperCase() || "K";
       }
       ui.accountSheetName.textContent = snap.user.displayName + " (" + snap.selectedCity + ")";
-      ui.accountSheetDesc.textContent = snap.user.email || "Google hesabı bağlı · Bulut hafızası aktif";
+      ui.accountSheetDesc.textContent = snap.user.email || "Bulut hesabı bağlı · Kişisel hafıza aktif";
       ui.googleSignInBtn.hidden = true;
+      if (ui.appleSignInBtn) ui.appleSignInBtn.hidden = true;
       ui.googleSignOutBtn.hidden = false;
+      if (ui.deleteAccountBtn) ui.deleteAccountBtn.hidden = false;
       ui.turkeyAuthPrompt.hidden = true;
       ui.archiveAccountBadge.textContent = snap.myWorks.length + " Kayıt";
       ui.cloudLiveBadge.textContent = "● Canlı (" + snap.selectedCity + ")";
@@ -2067,9 +2071,15 @@
       ui.topAccountLabel.textContent = "Giriş";
       ui.topAccountAvatar.textContent = "G";
       ui.accountSheetName.textContent = "Kişisel Bulut Hesabı";
-      ui.accountSheetDesc.textContent = "Google hesabınızla giriş yaparak çektiğiniz resimleri hafızanıza kaydedin ve Türkiye istatistiklerine katılın.";
+      ui.accountSheetDesc.textContent = "Google veya Apple hesabınızla giriş yaparak çektiğiniz resimleri hafızanıza kaydedin ve Türkiye istatistiklerine katılın.";
       ui.googleSignInBtn.hidden = false;
+      if (ui.appleSignInBtn) ui.appleSignInBtn.hidden = false;
       ui.googleSignOutBtn.hidden = true;
+      if (ui.deleteAccountBtn) {
+        ui.deleteAccountBtn.hidden = true;
+        ui.deleteAccountBtn.dataset.confirm = "0";
+        ui.deleteAccountBtn.textContent = "Hesabı & Verileri Sil";
+      }
       ui.turkeyAuthPrompt.hidden = false;
       ui.archiveAccountBadge.textContent = "Giriş Gerekli";
       ui.cloudLiveBadge.textContent = "Giriş Bekleniyor";
@@ -3482,13 +3492,63 @@
 
     ui.googleSignInBtn.addEventListener("click", triggerGoogleSignIn);
     ui.labSignInBtn.addEventListener("click", triggerGoogleSignIn);
+    if (ui.appleSignInBtn) {
+      ui.appleSignInBtn.addEventListener("click", async function () {
+        if (!window.DuyuCloud || !window.DuyuCloud.signInWithApple) return;
+        tapHaptic("light");
+        try {
+          var user = await window.DuyuCloud.signInWithApple();
+          if (user) {
+            tapHaptic("success");
+            announce("Apple hesabınızla giriş yapıldı. Hoş geldiniz!", false);
+          }
+        } catch (err) {
+          var code = (err && err.code) ? String(err.code) : "";
+          if (code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request") {
+            announce((err && err.message) ? err.message : "Apple ile giriş tamamlanamadı.", false);
+          }
+        }
+      });
+    }
     ui.googleSignOutBtn.addEventListener("click", async function () {
       if (window.DuyuCloud) {
         await window.DuyuCloud.signOutUser();
         tapHaptic("light");
-        announce("Google hesabınızdan çıkış yapıldı.", false);
+        announce("Hesabınızdan çıkış yapıldı.", false);
       }
     });
+    if (ui.deleteAccountBtn) {
+      ui.deleteAccountBtn.addEventListener("click", async function () {
+        if (!window.DuyuCloud || !window.DuyuCloud.deleteMyAccountAndData) return;
+        if (ui.deleteAccountBtn.dataset.confirm !== "1") {
+          ui.deleteAccountBtn.dataset.confirm = "1";
+          ui.deleteAccountBtn.textContent = "Emin misiniz? Tekrar Dokun";
+          tapHaptic("warning");
+          announce("Tüm kayıtlı resimleriniz ve hesabınız kalıcı olarak silinecek. Onaylamak için tekrar dokunun.", false);
+          window.setTimeout(function () {
+            if (ui.deleteAccountBtn && ui.deleteAccountBtn.dataset.confirm === "1") {
+              ui.deleteAccountBtn.dataset.confirm = "0";
+              ui.deleteAccountBtn.textContent = "Hesabı & Verileri Sil";
+            }
+          }, 5000);
+          return;
+        }
+        ui.deleteAccountBtn.disabled = true;
+        ui.deleteAccountBtn.textContent = "Siliniyor…";
+        try {
+          await window.DuyuCloud.deleteMyAccountAndData();
+          tapHaptic("success");
+          announce("Hesabınız ve tüm bulut verileriniz kalıcı olarak silindi.", false);
+        } catch (err) {
+          tapHaptic("warning");
+          announce("Hesap silinemedi: " + ((err && err.message) ? err.message : "Tekrar deneyin."), false);
+        } finally {
+          ui.deleteAccountBtn.disabled = false;
+          ui.deleteAccountBtn.dataset.confirm = "0";
+          ui.deleteAccountBtn.textContent = "Hesabı & Verileri Sil";
+        }
+      });
+    }
 
     if (ui.userCitySelect && window.DuyuCloud) {
       window.DuyuCloud.TURKEY_CITIES.forEach(function (city) {

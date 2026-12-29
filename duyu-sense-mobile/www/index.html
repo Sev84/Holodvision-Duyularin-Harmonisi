@@ -54,15 +54,19 @@
       </div>
     </div>
 
-    <!-- COLLAPSIBLE GOOGLE ACCOUNT & TURKEY CITY SHEET -->
-    <div class="quick-sheet" id="accountSheet" hidden role="region" aria-label="Google Hesabı ve Türkiye Şehir Seçimi">
-      <div class="account-sheet-card">
-        <div style="min-width:0; flex:1;">
+    <!-- COLLAPSIBLE GOOGLE / APPLE ACCOUNT & TURKEY CITY SHEET -->
+    <div class="quick-sheet" id="accountSheet" hidden role="region" aria-label="Kullanıcı Hesabı ve Türkiye Şehir Seçimi">
+      <div class="account-sheet-card" style="flex-wrap:wrap;">
+        <div style="min-width:180px; flex:1;">
           <strong id="accountSheetName" style="display:block; font-size:0.86rem;">Kişisel Bulut Hesabı</strong>
-          <small id="accountSheetDesc" style="display:block; font-size:0.72rem; color:var(--muted);">Google hesabınızla giriş yaparak çektiğiniz resimleri hafızanıza kaydedin ve Türkiye istatistiklerine katılın.</small>
+          <small id="accountSheetDesc" style="display:block; font-size:0.72rem; color:var(--muted);">Google veya Apple hesabınızla giriş yaparak çektiğiniz resimleri hafızanıza kaydedin ve Türkiye istatistiklerine katılın.</small>
         </div>
-        <button type="button" class="button primary" id="googleSignInBtn" style="min-height:40px; padding:0 14px;">Google ile Giriş Yap</button>
-        <button type="button" class="button danger" id="googleSignOutBtn" hidden style="min-height:40px; padding:0 14px;">Çıkış Yap</button>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button type="button" class="button primary" id="googleSignInBtn" style="min-height:38px; padding:0 12px;">Google ile Giriş</button>
+          <button type="button" class="button" id="appleSignInBtn" style="min-height:38px; padding:0 12px; background:#000000; color:#ffffff; border-color:#334155;"> Apple ile Giriş</button>
+          <button type="button" class="button" id="googleSignOutBtn" hidden style="min-height:38px; padding:0 12px;">Çıkış Yap</button>
+          <button type="button" class="button danger" id="deleteAccountBtn" hidden style="min-height:38px; padding:0 12px;">Hesabı &amp; Verileri Sil</button>
+        </div>
       </div>
 
       <div class="control-box">
